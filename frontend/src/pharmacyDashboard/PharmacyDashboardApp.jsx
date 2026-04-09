@@ -14,6 +14,8 @@ import '../doctorDashboard/doctorDashboard.css';
 const DEFAULT_DEMO_MEDS = ['Paracetamol 500mg', 'Pantoprazole 40mg', 'Aspirin 75mg'];
 
 export default function PharmacyDashboardApp({ onLogout }) {
+  // Pharmacy dashboard consumes the shared health store so request/stock transitions
+  // are immediately visible to Patient/Admin surfaces without bespoke sync APIs.
   const { data } = usePatientData();
   const pharmacies = data.pharmacies || [];
   const requests = data.prescriptionRequests || [];
@@ -30,6 +32,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
   );
   const pharmacyName = activePharmacy ? activePharmacy.name : 'Pharmacy';
 
+  // Inbox represents actionable work queue for this pharmacy account only.
   const inbox = useMemo(
     () =>
       requests.filter(
@@ -48,6 +51,8 @@ export default function PharmacyDashboardApp({ onLogout }) {
     [activePharmacyId, requests],
   );
 
+  // Patient-side intent events ("selected" / "coming-to-pickup") are projected into
+  // pharmacy notifications so counter staff can proactively prepare fulfillment.
   const patientNotifications = useMemo(() => {
     return requests
       .map((item) => {
@@ -81,6 +86,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
       .slice(0, 10);
   }, [activePharmacyId, requests]);
 
+  // Inventory rows are normalized for tabular rendering and quick +/- stock mutations.
   const inventoryRows = useMemo(() => {
     const inventory = activePharmacy?.inventory || {};
     const pricing = activePharmacy?.pricing || {};
@@ -99,6 +105,8 @@ export default function PharmacyDashboardApp({ onLogout }) {
   };
 
   const handleDecision = (requestId, decision) => {
+    // Core business decision:
+    // service applies stock validation + rerouting logic (accept/reject/escalate).
     const result = respondToPrescriptionRequest({ requestId, pharmacyId: activePharmacyId, decision });
     showToast(result.message);
   };
@@ -122,6 +130,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
   };
 
   const handleGenerateDummy = () => {
+    // Demo accelerator to exercise Doctor -> Pharmacy -> Patient flow in isolation.
     const request = createDummyPrescriptionRequest({
       patientLocation: data.patientLocation || data.patient?.city || '',
       medicines: DEFAULT_DEMO_MEDS,
@@ -133,6 +142,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
   useEffect(() => {
     if (!patientNotifications.length) return;
     const latest = patientNotifications[0];
+    // Suppress initial replay toast on mount; only notify on newly observed events.
     if (lastPatientNotificationRef.current && lastPatientNotificationRef.current !== latest.id) {
       const msg =
         latest.action === 'patient-coming-to-pickup'
@@ -161,6 +171,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
 
           {activeView === 'requests' ? (
             <>
+              {/* Requests view: operational cockpit for triage + patient notifications. */}
               <section className="card pharmacy-overview-card mb-16">
                 <div className="sec-hdr pharmacy-overview-head">
                   <div>
@@ -319,6 +330,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
           ) : null}
 
           {activeView === 'inventory' ? (
+            // Inventory view: maintain stock truth used by patient comparison and auto-routing.
             <section className="card pharmacy-section-card">
               <div className="sec-hdr">
                 <div>
@@ -380,6 +392,7 @@ export default function PharmacyDashboardApp({ onLogout }) {
           ) : null}
 
           {activeView === 'history' ? (
+            // History view: lightweight audit trail for resolved or rerouted requests.
             <section className="card pharmacy-section-card">
               <div className="card-title">Recent Activity</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

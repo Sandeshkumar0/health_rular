@@ -1,5 +1,7 @@
 import { getHealthData, updateHealthData } from './healthStore';
 
+// Tokenization utilities support fuzzy matching for real-world free-text inputs
+// (location fields and medicine names often vary by casing/spacing).
 const tokenize = (text = '') =>
   String(text || '')
     .toLowerCase()
@@ -12,6 +14,7 @@ const normalizeMedicineName = (value = '') =>
     .trim();
 
 function locationScore(pharmacyLocation, patientLocation) {
+  // Score by token overlap instead of exact equality to tolerate "City, State" variations.
   if (!patientLocation) return 0;
   const pharmacyTokens = new Set(tokenize(pharmacyLocation));
   const patientTokens = tokenize(patientLocation);
@@ -19,6 +22,11 @@ function locationScore(pharmacyLocation, patientLocation) {
 }
 
 function getPharmacyRoute(pharmacies = [], patientLocation = '') {
+  // Routing priority:
+  // 1) lexical location match
+  // 2) physical distance
+  // 3) stable alphabetical tie-breaker
+  // This yields deterministic pharmacy escalation for reject/failover paths.
   return [...pharmacies].sort((a, b) => {
     const scoreDiff = locationScore(b.location, patientLocation) - locationScore(a.location, patientLocation);
     if (scoreDiff !== 0) return scoreDiff;
@@ -47,6 +55,7 @@ function extractMedicinesFromText(text = '') {
 }
 
 function uniqueMedicines(list = []) {
+  // De-dup avoids over-counting in stock checks and estimated total pricing.
   return Array.from(new Set(list.map((item) => normalizeMedicineName(item)).filter(Boolean)));
 }
 
@@ -60,6 +69,8 @@ function normalizeMedicinesText(medicines) {
 }
 
 function findInventoryKey(inventory = {}, medicineName = '') {
+  // Fallback matching handles practical naming drift:
+  // "Paracetamol 500 mg" vs "Paracetamol 500mg", or short/long labels.
   const target = normalizeMedicineName(medicineName).toLowerCase();
   if (!target) return null;
   return (
@@ -85,6 +96,8 @@ function getMedicineUnitPrice(pharmacy = {}, medicineName = '') {
 }
 
 export function evaluatePharmacyStockForMedicines(pharmacy = {}, medicineList = []) {
+  // Business rule: a medicine is considered available only when quantity > 0.
+  // This powers accept/reject eligibility and patient-side "stock-ready" badges.
   const requested = getMedicineList(medicineList);
   const items = requested.map((medicine) => {
     const availableQty = getAvailableQuantity(pharmacy, medicine);
@@ -116,6 +129,8 @@ export function getPharmacyOptionsForRequest({
   patientLocation = '',
   medicineSearch = '',
 }) {
+  // Patient comparison ranking favors outcomes that minimize split purchases:
+  // full stock first, then lower total price, then location proximity.
   if (!request) return [];
   const searchToken = normalizeMedicineName(medicineSearch).toLowerCase();
   const requestedMedicines = getMedicineList(request.requestedMedicines || request.medicines);
@@ -148,6 +163,7 @@ export function getPharmacyOptionsForRequest({
     })
     .filter((item) => item.hasSearchMatch)
     .sort((a, b) => {
+      // Sorting order encodes patient decision support priorities.
       if (a.stock.allAvailable !== b.stock.allAvailable) return a.stock.allAvailable ? -1 : 1;
       if (a.estimatedTotal !== b.estimatedTotal) return a.estimatedTotal - b.estimatedTotal;
       if (a.nearbyScore !== b.nearbyScore) return b.nearbyScore - a.nearbyScore;
@@ -167,6 +183,9 @@ export function createPrescriptionRequest({
   medicines,
   prescriptionFile,
 }) {
+  // Doctor -> Pharmacy handoff:
+  // A new prescription request is created and assigned to the top pharmacy in the route.
+  // If no pharmacy exists, request is auto-rejected with audit history entry.
   const now = new Date().toISOString();
   const nextState = updateHealthData((current) => {
     const selectedPatientId = String(patientId || current.patient?.id || '');
@@ -209,6 +228,7 @@ export function createPrescriptionRequest({
 }
 
 export function createDummyPrescriptionRequest(overrides = {}) {
+  // Demo helper keeps workflows testable without doctor interaction in local/dev setups.
   const state = getHealthData();
   const now = Date.now();
   const defaultMedicines = ['Paracetamol 500mg', 'Pantoprazole 40mg', 'Aspirin 75mg'];
@@ -243,6 +263,11 @@ function updatePharmacyInventory(pharmacies = [], pharmacyId, updater) {
 }
 
 export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }) {
+  // Pharmacy decision engine:
+  // - Accept only when full stock is available.
+  // - Reject escalates to next routed pharmacy.
+  // - Route exhaustion hard-rejects request.
+  // Every transition is persisted into history for auditability.
   const preferredAction = decision === 'accept' ? 'accept' : 'reject';
   const now = new Date().toISOString();
   let response = { ok: false, action: preferredAction, message: 'Unable to process request.' };
@@ -257,10 +282,12 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
 
     const existing = requests[index];
     if (existing.status !== 'pending') {
+      // Idempotency guard: prevents duplicate actions after state has advanced.
       response = { ok: false, action: preferredAction, message: 'Request already handled.' };
       return current;
     }
     if (existing.currentPharmacyId !== pharmacyId) {
+      // Assignment guard: only currently assigned pharmacy can mutate this request.
       response = { ok: false, action: preferredAction, message: 'Request is assigned to another pharmacy.' };
       return current;
     }
@@ -268,6 +295,7 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
     const activePharmacy = (current.pharmacies || []).find((item) => item.id === pharmacyId);
     const stockStatus = evaluatePharmacyStock(existing, activePharmacy || {});
     const finalAction =
+      // Safety override: "accept" intent becomes reject if stock is incomplete.
       preferredAction === 'accept' && !stockStatus.allAvailable ? 'reject' : preferredAction;
 
     const next = { ...existing };
@@ -288,6 +316,7 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
     let nextPharmacies = current.pharmacies || [];
 
     if (finalAction === 'accept') {
+      // On accept, reserve stock immediately to avoid overselling across concurrent requests.
       next.status = 'accepted';
       next.acceptedPharmacyId = pharmacyId;
       next.currentPharmacyId = pharmacyId;
@@ -305,6 +334,7 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
     } else {
       const nextIndex = existing.currentPharmacyIndex + 1;
       if (nextIndex < (existing.routePharmacyIds || []).length) {
+        // Soft reject: preserve patient continuity by auto-routing to next candidate pharmacy.
         next.currentPharmacyIndex = nextIndex;
         next.currentPharmacyId = existing.routePharmacyIds[nextIndex];
         next.status = 'pending';
@@ -317,6 +347,7 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
               : 'Rejected. Request moved to next nearby pharmacy.',
         };
       } else {
+        // Hard reject: all nearby options exhausted.
         next.currentPharmacyIndex = nextIndex;
         next.currentPharmacyId = null;
         next.status = 'rejected';
@@ -341,6 +372,9 @@ export function respondToPrescriptionRequest({ requestId, pharmacyId, decision }
 }
 
 export function updatePharmacyStock({ pharmacyId, medicineName, delta = 0, absolute }) {
+  // Inventory mutation supports two operational modes:
+  // - delta: increment/decrement
+  // - absolute: set exact count
   const normalizedName = normalizeMedicineName(medicineName);
   if (!normalizedName) return false;
   let updated = false;
@@ -370,6 +404,7 @@ export function updatePharmacyStock({ pharmacyId, medicineName, delta = 0, absol
 }
 
 export function getPharmacyInbox(pharmacyId) {
+  // Inbox surfaces only actionable items for the active pharmacy account.
   const data = getHealthData();
   return (data.prescriptionRequests || []).filter(
     (item) => item.status === 'pending' && item.currentPharmacyId === pharmacyId,

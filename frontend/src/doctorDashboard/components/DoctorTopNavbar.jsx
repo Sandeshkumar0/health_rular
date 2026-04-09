@@ -1,6 +1,6 @@
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import MesysLogo from '../../components/common/MesysLogo';
+
 
 export default function DoctorTopNavbar({ active, setActive, counts = {}, doctorName, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -26,7 +26,7 @@ export default function DoctorTopNavbar({ active, setActive, counts = {}, doctor
         <div className="doctor-navbar-container">
           {/* Logo */}
           <div className="doctor-navbar-brand">
-            <MesysLogo size="sm" className="doctor-navbar-logo-image" />
+            <img src="/logo.png" className="logo-img doctor-logo" alt="MESYS Health" />
           </div>
 
           {/* Desktop Menu */}
@@ -53,10 +53,12 @@ export default function DoctorTopNavbar({ active, setActive, counts = {}, doctor
           {/* Right Section */}
           <div className="doctor-navbar-right">
             <div className="doctor-navbar-profile">
-              <div className="doctor-navbar-avatar">AS</div>
+              <div className="doctor-navbar-avatar">
+                {doctorName ? doctorName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'Dr'}
+              </div>
               <div className="doctor-navbar-info">
                 <div className="doctor-navbar-name">{doctorName || 'Dr. Smith'}</div>
-                <div className="doctor-navbar-title">Cardiologist - MBBS, MD</div>
+                <div className="doctor-navbar-title">Doctor</div>
               </div>
             </div>
             <button className="doctor-navbar-logout" onClick={onLogout}>

@@ -1,3 +1,26 @@
+/*
+  =========================================
+  GLOBAL ENTRY STYLES
+  =========================================
+  This file includes base HTML/body resets, the root element 
+  defaults, and role selection styling used dynamically
+  at the initial entry point of the app.
+*/
+/*
+  =========================================
+  GLOBAL LOGO STYLES
+  =========================================
+*/
+.logo-img {
+  height: 72px !important;
+  min-height: 72px !important;
+  max-height: 72px !important;
+  width: auto !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+
 *,
 *::before,
 *::after {

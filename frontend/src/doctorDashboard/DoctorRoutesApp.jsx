@@ -13,14 +13,20 @@ import {
 import './doctorDashboard.css';
 
 export default function DoctorRoutesApp({ onLogout }) {
+  // Doctor route shell owns workflow-local state that is shared between doctor pages.
+  // Prescription entries saved from patient/consultation views are surfaced in history.
   const navigate = useNavigate();
   const [prescriptions, setPrescriptions] = useState(DOCTOR_ROUTE_PRESCRIPTIONS);
 
   const handleAccept = (appointment) => {
+    // "Accept appointment" intentionally routes into patient case context to continue
+    // the clinical flow (assessment -> prescription generation).
     navigate(`/doctor/patient/${appointment.id}`);
   };
 
   const handleSavePrescription = (entry) => {
+    // Prepend latest entry so downstream consumers (prescription list/export) always
+    // treat the newest clinical decision as primary.
     setPrescriptions((prev) => [
       { id: `p-${Date.now()}`, ...entry },
       ...prev,
@@ -32,6 +38,8 @@ export default function DoctorRoutesApp({ onLogout }) {
       <DoctorRouteTopbar onLogout={onLogout} />
       <main className="doctor-route-main">
         <Routes>
+          {/* Route map models the core doctor journey:
+              dashboard -> appointments -> patient case -> prescriptions */}
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DoctorOverviewPage stats={DOCTOR_ROUTE_STATS} />} />
           <Route

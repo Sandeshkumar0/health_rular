@@ -1,5 +1,6 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import Chatbot from './components/chatbot/Chatbot';
+import RuralAssistTools from './components/common/RuralAssistTools';
 import Navbar from './components/layout/Navbar';
 import AppointmentsPage from './pages/AppointmentsPage';
 import DashboardPage from './pages/DashboardPage';
@@ -8,6 +9,7 @@ import RecordsPage from './pages/RecordsPage';
 import ReportsPage from './pages/ReportsPage';
 import VitalsPage from './pages/VitalsPage';
 import './patientDashboard.css';
+import './patientEnhancements.css';
 
 export default function PatientDashboardApp({ onLogout }) {
   const [page, setPage] = useState('dashboard');
@@ -28,6 +30,7 @@ export default function PatientDashboardApp({ onLogout }) {
       <main className="patient-route-main">
         <div className="app-layout">{pages[page]}</div>
       </main>
+      <RuralAssistTools />
       <Chatbot open={chatOpen} setOpen={setChatOpen} />
     </div>
   );

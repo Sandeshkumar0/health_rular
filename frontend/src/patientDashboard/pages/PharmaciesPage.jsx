@@ -7,6 +7,9 @@ import {
 import { usePatientData } from '../../shared/usePatientData';
 
 export default function PharmaciesPage() {
+  // Patient-facing decision console:
+  // receives doctor-generated prescription requests and helps patient choose
+  // a pharmacy based on stock completeness, price, and distance.
   const { data, updateData } = usePatientData();
   const {
     patient,
@@ -22,10 +25,12 @@ export default function PharmaciesPage() {
   const [autoDummySeeded, setAutoDummySeeded] = useState(false);
 
   useEffect(() => {
+    // Keep editable location input in sync with persisted patient location.
     setLocationInput(patientLocation || '');
   }, [patientLocation]);
 
   const latestRequest = useMemo(() => {
+    // Only the latest request per patient drives the active compare/visit flow.
     const myRequests = prescriptionRequests
       .filter((item) => String(item.patientId) === String(patient.id))
       .sort(
@@ -89,6 +94,8 @@ export default function PharmaciesPage() {
   };
 
   const generateDummyRequest = () => {
+    // Demo fallback ensures pharmacy workflow can be exercised without waiting
+    // for an upstream doctor action in development mode.
     const sourceRecord = records[0];
     const medicines = sourceRecord?.medicines
       ? sourceRecord.medicines.split(',').map((item) => item.trim()).filter(Boolean)
@@ -104,6 +111,8 @@ export default function PharmaciesPage() {
   };
 
   useEffect(() => {
+    // Auto-seed once when no request exists to keep first-time UX non-empty.
+    // Guard flag prevents duplicate creation on re-render.
     if (latestRequest || autoDummySeeded) return;
     const sourceRecord = records[0];
     const medicines = sourceRecord?.medicines
@@ -129,6 +138,8 @@ export default function PharmaciesPage() {
   ]);
 
   const emitPharmacyIntentNotification = (pharmacyId, intent) => {
+    // Patient intent is persisted as history events so Pharmacy dashboard can
+    // react in near real-time ("selected" vs "coming to pickup").
     if (!latestRequest || !pharmacyId) return;
     const now = new Date().toISOString();
     const action =
@@ -151,6 +162,7 @@ export default function PharmaciesPage() {
               history: [
                 ...(request.history || []),
                 {
+                  // targetPharmacyId routes this event to a specific pharmacy inbox.
                   pharmacyId: null,
                   targetPharmacyId: pharmacyId,
                   action,
@@ -173,6 +185,8 @@ export default function PharmaciesPage() {
 
   const visitPharmacy = (option) => {
     if (!option) return;
+    // Safety guard: do not allow "visit" CTA if full stock is unavailable,
+    // otherwise patient may need split fulfillment.
     if (!option.stock.allAvailable) {
       showActionToast(`${option.name} does not have full stock right now.`);
       return;

@@ -1,8 +1,12 @@
 import { APPOINTMENTS_DATA, PATIENT, RECORDS, VITALS_HISTORY } from '../patientDashboard/data/mockData';
 
+// Single source of truth for client-side state hydration and persistence.
+// Versioned key helps us migrate safely when schema changes.
 const STORAGE_KEY = 'mesys_health_data_v1';
 const UPDATE_EVENT = 'mesys-health-data-updated';
 
+// Baseline inventory model ensures all pharmacies expose a comparable medicine set.
+// This avoids null checks in stock comparison flows across Patient/Pharmacy/Admin views.
 const DEFAULT_PHARMACY_INVENTORY = {
   'Paracetamol 500mg': 0,
   'Aspirin 75mg': 0,
@@ -15,6 +19,8 @@ const DEFAULT_PHARMACY_INVENTORY = {
   'Amlodipine 5mg': 0,
 };
 
+// Baseline pricing enables deterministic "estimated total" comparisons even when
+// a specific pharmacy has not explicitly priced a medicine yet.
 const DEFAULT_PHARMACY_PRICING = {
   'Paracetamol 500mg': 18,
   'Aspirin 75mg': 42,
@@ -27,6 +33,7 @@ const DEFAULT_PHARMACY_PRICING = {
   'Amlodipine 5mg': 58,
 };
 
+// Seed pharmacies represent the demo network used by Doctor -> Pharmacy routing logic.
 const DEFAULT_PHARMACIES = [
   {
     id: 'PHARM-001',
@@ -124,6 +131,7 @@ const DEFAULT_PHARMACIES = [
   },
 ];
 
+// Canonical default domain snapshot used as fallback and schema guard.
 const defaultData = {
   patient: PATIENT,
   patientLocation: PATIENT.city,
@@ -138,6 +146,19 @@ const defaultData = {
     { id: 1, name: 'Complete Blood Count', date: '10 Mar 2026', file: 'cbc_mar26.pdf', fileUrl: '' },
     { id: 2, name: 'Chest X-Ray', date: '06 Jan 2026', file: 'xray_jan26.pdf', fileUrl: '' },
   ],
+  dischargeSummaries: [
+    {
+      id: 'DS-20260312',
+      diagnosis: 'Viral Fever',
+      doctor: 'A. Sharma',
+      admissionDate: '10 Mar 2026',
+      dischargeDate: '12 Mar 2026',
+      conditionAtDischarge: 'Recovered and hemodynamically stable',
+      dischargeAdvice: 'Paracetamol 500mg for 3 days, hydration, and rest',
+      followUp: 'Review after 7 days',
+      warningSigns: 'Return immediately if high fever, chest pain, or dehydration persists.',
+    },
+  ],
   chatbotSummary: {
     symptoms: 'Intermittent chest discomfort, mild breathlessness',
     severity: 'Moderate',
@@ -151,6 +172,7 @@ const defaultData = {
   prescriptionRequests: [],
 };
 
+// Defensive parse keeps storage corruption from crashing the app shell.
 const safeParse = (raw) => {
   try {
     return JSON.parse(raw);
@@ -160,10 +182,12 @@ const safeParse = (raw) => {
 };
 
 export function getDefaultHealthData() {
+  // Deep clone to guarantee callers cannot mutate module-level defaults.
   return JSON.parse(JSON.stringify(defaultData));
 }
 
 function normalizePharmacies(pharmacies = []) {
+  // Merge persisted values over current defaults so older payloads remain forward-compatible.
   const baseMap = new Map(DEFAULT_PHARMACIES.map((item) => [item.id, item]));
   const merged = (pharmacies.length ? pharmacies : DEFAULT_PHARMACIES).map((item) => {
     const base = baseMap.get(item.id) || {};
@@ -200,6 +224,8 @@ function normalizePharmacies(pharmacies = []) {
 }
 
 function normalizeHealthData(input = {}) {
+  // Schema normalization is intentionally permissive to support partial payloads,
+  // stale localStorage snapshots, and gradual feature rollout.
   const defaults = getDefaultHealthData();
   return {
     ...defaults,
@@ -210,6 +236,7 @@ function normalizeHealthData(input = {}) {
     appointments: Array.isArray(input.appointments) ? input.appointments : defaults.appointments,
     prescriptions: Array.isArray(input.prescriptions) ? input.prescriptions : defaults.prescriptions,
     labReports: Array.isArray(input.labReports) ? input.labReports : defaults.labReports,
+    dischargeSummaries: Array.isArray(input.dischargeSummaries) ? input.dischargeSummaries : defaults.dischargeSummaries,
     activePharmacyId: input.activePharmacyId || defaults.activePharmacyId,
     prescriptionRequests: Array.isArray(input.prescriptionRequests) ? input.prescriptionRequests : defaults.prescriptionRequests,
     pharmacies: normalizePharmacies(Array.isArray(input.pharmacies) ? input.pharmacies : defaults.pharmacies),
@@ -217,17 +244,20 @@ function normalizeHealthData(input = {}) {
 }
 
 export function getHealthData() {
+  // Read-through with normalization keeps the rest of the app on a stable shape contract.
   const raw = localStorage.getItem(STORAGE_KEY);
   const parsed = raw ? safeParse(raw) : null;
   return parsed ? normalizeHealthData(parsed) : getDefaultHealthData();
 }
 
 export function saveHealthData(data) {
+  // Custom event broadcasts updates within the same tab/process.
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: data }));
 }
 
 export function updateHealthData(updater) {
+  // Functional update prevents stale writes when multiple components mutate state in sequence.
   const current = getHealthData();
   const next = updater(current);
   saveHealthData(next);
@@ -235,12 +265,17 @@ export function updateHealthData(updater) {
 }
 
 export function resetHealthData() {
+  // Useful for demo reset and deterministic QA test setup.
   const defaults = getDefaultHealthData();
   saveHealthData(defaults);
   return defaults;
 }
 
 export function subscribeHealthData(listener) {
+  // Dual subscription model:
+  // - UPDATE_EVENT: intra-tab updates
+  // - storage: cross-tab updates
+  // This keeps all role dashboards eventually consistent.
   const onUpdate = (event) => listener(event.detail || getHealthData());
   const onStorage = (event) => {
     if (event.key === STORAGE_KEY) {
@@ -256,3 +291,4 @@ export function subscribeHealthData(listener) {
     window.removeEventListener('storage', onStorage);
   };
 }
+

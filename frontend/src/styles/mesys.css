@@ -1,3 +1,12 @@
+/*
+  =========================================
+  MESYS GLOBAL STYLES & UI COMPONENTS
+  =========================================
+  This file contains the global CSS variables, 
+  core typography, layout utility classes, and 
+  common reusable UI components (buttons, cards, 
+  alerts, badges, etc.) used across the application.
+*/
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap');
 
 :root {
@@ -237,18 +246,19 @@ h3 {
   height: auto;
   transition: all 0.3s ease;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+  transform: scale(1.35);
 }
 
 .mesys-logo--sm .mesys-logo__image {
-  width: 132px;
+  width: 170px;
 }
 
 .mesys-logo--md .mesys-logo__image {
-  width: 172px;
+  width: 210px;
 }
 
 .mesys-logo--lg .mesys-logo__image {
-  width: 224px;
+  width: 260px;
 }
 
 .home-hero {

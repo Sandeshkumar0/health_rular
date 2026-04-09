@@ -207,11 +207,6 @@ export default function DashboardPage({ setActive }) {
             </span>
           </div>
         </div>
-
-        <div style={{ textAlign: 'right', position: 'relative', zIndex: 1 }}>
-          <MesysLogo size="sm" />
-          <div style={{ marginTop: 8, fontSize: 11, color: 'rgba(255,255,255,0.88)', fontWeight: 500 }}>Smart Health Platform</div>
-        </div>
       </div>
 
       {/* ====== PREMIUM STAT CARDS ====== */}

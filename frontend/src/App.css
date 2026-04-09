@@ -1,3 +1,10 @@
+/*
+  =========================================
+  APP CONTAINER STYLES
+  =========================================
+  Root-level structural styles for the React application.
+*/
+
 #root {
   width: 100%;
 }

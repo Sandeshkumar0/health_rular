@@ -31,10 +31,7 @@ export default function ReportsPage() {
     <div className="page reports-page-modern">
       <div className="page-hero">
         <div className="page-hero-content">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <MesysLogo size="icon" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>MESYS Health</span>
-          </div>
+
           <h1>Health Reports</h1>
           <p>Summarized insights from your health data</p>
         </div>

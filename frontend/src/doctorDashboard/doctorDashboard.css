@@ -1,4 +1,14 @@
-﻿:root {
+/*
+  =========================================
+  DOCTOR DASHBOARD STYLES
+  =========================================
+  This file handles the main layout and components for the 
+  Doctor Dashboard including the sidebar navigation, 
+  patient appointment grids, vital signs charts, case history,
+  and AI diagnostic result cards.
+*/
+
+:root {
   --sidebar-w: 220px;
   --nav-h: 56px;
   --teal: #1e87cf;
@@ -39,7 +49,8 @@
   border-bottom: 0.5px solid rgba(255,255,255,0.18);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 24px;
   padding: 0 20px;
   position: sticky;
   top: 0;
@@ -1917,104 +1928,73 @@
   }
 }
 
-/* TOP NAVBAR STYLES */
 .doctor-top-navbar {
-  background: linear-gradient(130deg, rgba(7, 37, 88, 0.98) 0%, rgba(20, 86, 170, 0.97) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%);
+  border-bottom: 1px solid rgba(196, 216, 242, 0.22);
   position: sticky;
   top: 0;
   z-index: 200;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 12px 30px rgba(8, 35, 86, 0.24);
+  backdrop-filter: blur(10px);
 }
 
 .doctor-navbar-container {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
-  height: 70px;
-  max-width: 1600px;
-  margin: 0 auto;
-  gap: 20px;
+  padding: 10px 24px;
+  min-height: 72px;
+  max-width: 100%;
+}
 }
 
 .doctor-navbar-brand {
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  width: 250px;
+  margin-left: 20px;
 }
 
-.doctor-navbar-logo {
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: -0.5px;
-}
 
-.doctor-navbar-logo-image {
-  height: 40px;
-  width: auto;
-  opacity: 0.95;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.doctor-navbar-logo-image:hover {
-  opacity: 1;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.15));
-}
-
-.doctor-navbar-logo-image .mesys-logo__image {
-  width: 100%;
-  height: 100%;
-}
 
 .doctor-navbar-menu-desktop {
   display: flex;
-  gap: 5px;
+  gap: 18px;
   align-items: center;
   flex: 1;
-  margin: 0 30px;
+  margin: 0 0 0 20px;
+  justify-content: flex-start;
 }
 
 .doctor-navbar-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.7);
+  color: white;
+  opacity: 0.85;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
   white-space: nowrap;
   position: relative;
 }
 
 .doctor-navbar-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  opacity: 1;
 }
 
 .doctor-navbar-item.is-active {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-weight: 600;
-}
-
-.doctor-navbar-item.is-active::after {
-  content: '';
-  position: absolute;
-  bottom: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30px;
-  height: 3px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  border-radius: 2px;
+  background: #f4c430;
+  border-radius: 20px;
+  color: #0b2a68;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(244, 196, 48, 0.3);
+  opacity: 1;
 }
 
 .doctor-navbar-badge {
@@ -2080,15 +2060,16 @@
 }
 
 .doctor-navbar-logout {
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 8px 18px;
+  background: #ffffff;
+  color: #2a5298;
+  border: none;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .doctor-navbar-logout:hover {
@@ -2236,7 +2217,7 @@
 
 /* PHARMACY TOP NAVBAR STYLES */
 .pharmacy-top-navbar {
-  background: linear-gradient(130deg, rgba(7, 37, 88, 0.98) 0%, rgba(20, 86, 170, 0.97) 100%);
+  background: linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   position: sticky;
   top: 0;
@@ -2270,8 +2251,6 @@
 }
 
 .pharmacy-navbar-logo-image {
-  height: 40px;
-  width: auto;
   opacity: 0.95;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2283,8 +2262,7 @@
 }
 
 .pharmacy-navbar-logo-image .mesys-logo__image {
-  width: 100%;
-  height: 100%;
+  /* Let mesys.css width govern */
 }
 
 .pharmacy-navbar-title {
@@ -2413,10 +2391,10 @@
   z-index: 120;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px clamp(16px, 2.6vw, 34px);
-  background: linear-gradient(135deg, rgba(8, 36, 88, 0.98), rgba(16, 72, 150, 0.98));
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 8px clamp(18px, 2.5vw, 32px);
+  background: linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%);
   border-bottom: 1px solid rgba(196, 216, 242, 0.22);
   box-shadow: 0 12px 30px rgba(8, 35, 86, 0.24);
 }
@@ -2435,8 +2413,9 @@
 .pharmacy-route-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 auto;
+  gap: 14px;
+  margin-left: clamp(24px, 5vw, 56px);
+  margin-right: auto;
 }
 
 .pharmacy-route-link {
@@ -2493,7 +2472,7 @@
 .pharmacy-route-main {
   flex: 1;
   overflow-y: auto;
-  padding: 30px clamp(16px, 3vw, 42px) 54px;
+  padding: 24px clamp(16px, 3vw, 42px) 40px;
 }
 
 .pharmacy-route-page {
@@ -2677,15 +2656,16 @@
 
 @media (max-width: 1280px) {
   .pharmacy-route-topbar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    padding: 8px clamp(14px, 2.2vw, 30px);
   }
 
   .pharmacy-route-nav {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-    margin-top: 4px;
-    flex-wrap: wrap;
+    width: auto;
+    justify-content: flex-start;
+    margin-top: 0;
+    flex-wrap: nowrap;
+    gap: 12px;
   }
 
   .pharmacy-overview-grid {
@@ -4175,76 +4155,85 @@
   position: sticky;
   top: 0;
   z-index: 120;
+  min-height: 72px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background: linear-gradient(135deg, rgba(8, 36, 88, 0.98), rgba(16, 72, 150, 0.98));
-  box-shadow: 0 12px 30px rgba(9, 32, 74, 0.25);
-  backdrop-filter: blur(8px);
+  justify-content: flex-start;
+  padding: 10px 24px;
+  background: linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%);
+  border-bottom: 1px solid rgba(196, 216, 242, 0.22);
+  box-shadow: 0 12px 30px rgba(8, 35, 86, 0.24);
+  backdrop-filter: blur(10px);
 }
 
 .doctor-route-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-left: 8px;
+  flex-shrink: 0;
+  width: 250px;
 }
 
 .doctor-route-logo {
-  width: 140px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 6px;
+  height: 64px !important;
+  width: auto !important;
+  object-fit: contain !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: block !important;
   background: transparent;
 }
 
 .doctor-route-logo .mesys-logo__image {
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
   height: 100%;
   width: auto;
   display: block;
 }
 
-.doctor-route-brand-text {
-  color: #f4c430;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-}
-
 .doctor-route-nav {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
+  margin: 0;
 }
 
 .doctor-route-link {
-  color: rgba(255, 255, 255, 0.78);
-  text-decoration: none;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  color: white;
+  opacity: 0.85;
   padding: 8px 14px;
-  border-radius: 999px;
   transition: all 0.3s ease;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  text-decoration: none;
 }
 
-.doctor-route-link.active,
 .doctor-route-link:hover {
-  color: #0b2a68;
+  opacity: 1;
+}
+
+.doctor-route-link.active {
   background: #f4c430;
-  box-shadow: 0 6px 16px rgba(244, 196, 48, 0.3);
+  border-radius: 20px;
+  color: #0b2a68;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(244, 196, 48, 0.3);
+  opacity: 1;
 }
 
 .doctor-route-logout {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  padding: 8px 16px;
-  border-radius: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: none;
   font-weight: 600;
+  font-size: 15px;
   cursor: pointer;
+  background: #ffffff;
+  color: #2a5298;
+  transition: all 0.3s ease;
+  margin-left: auto;
 }
 
 .doctor-route-main {
@@ -5751,5 +5740,233 @@
 
   .doctor-list-item__actions {
     width: 100%;
+  }
+}
+
+/* ========== UNIFIED LOGO PLACEMENT FOR BLUE DASHBOARDS ========== */
+
+.doctor-route-brand,
+.doctor-navbar-brand,
+.pharmacy-navbar-brand {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin-left: 20px;
+  margin-right: 10px;
+}
+
+.doctor-route-topbar {
+  background: linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%);
+}
+
+.doctor-route-brand {
+  margin-left: 20px;
+  margin-right: 10px;
+}
+
+.doctor-route-logo,
+.doctor-navbar-logo-image,
+.pharmacy-navbar-logo-image {
+  width: 178px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doctor-route-logo .mesys-logo__image,
+.doctor-navbar-logo-image .mesys-logo__image,
+.pharmacy-navbar-logo-image .mesys-logo__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(18, 56, 118, 0.22));
+}
+
+@media (max-width: 768px) {
+  .doctor-route-brand,
+  .doctor-navbar-brand,
+  .pharmacy-navbar-brand {
+    margin-left: 20px;
+  }
+
+  .doctor-route-logo,
+  .doctor-navbar-logo-image,
+  .pharmacy-navbar-logo-image {
+    width: 142px;
+    height: 44px;
+  }
+}
+
+.pharmacy-route-brand {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  margin-left: 20px;
+  margin-right: 10px;
+}
+
+.pharmacy-route-logo {
+  width: 178px;
+  height: 56px;
+}
+
+.pharmacy-route-logo .mesys-logo__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 8px rgba(15, 48, 105, 0.2));
+}
+
+/* Navbar logo visibility boost */
+.doctor-route-logo,
+.doctor-navbar-logo-image,
+.pharmacy-navbar-logo-image,
+.pharmacy-route-logo {
+  width: 266px;
+  height: 66px;
+  overflow: hidden;
+}
+
+.doctor-route-logo .mesys-logo__image,
+.doctor-navbar-logo-image .mesys-logo__image,
+.pharmacy-navbar-logo-image .mesys-logo__image,
+.pharmacy-route-logo .mesys-logo__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+  transform: translateX(-14px) scale(1.5);
+  transform-origin: left center;
+  filter: drop-shadow(0 4px 10px rgba(15, 48, 105, 0.24));
+}
+
+@media (max-width: 768px) {
+  .doctor-route-logo,
+  .doctor-navbar-logo-image,
+  .pharmacy-navbar-logo-image,
+  .pharmacy-route-logo {
+    width: 206px;
+    height: 54px;
+  }
+
+  .doctor-route-logo .mesys-logo__image,
+  .doctor-navbar-logo-image .mesys-logo__image,
+  .pharmacy-navbar-logo-image .mesys-logo__image,
+  .pharmacy-route-logo .mesys-logo__image {
+    transform: translateX(-10px) scale(1.4);
+  }
+}
+
+/* Keep route/tab typography visually balanced against logo size across doctor/pharmacy navs */
+.doctor-route-link,
+.pharmacy-route-link,
+.doctor-navbar-item {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* Pharmacy tabs: match Logout text size more closely */
+.pharmacy-route-nav .pharmacy-route-link {
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .doctor-route-link,
+  .pharmacy-route-link,
+  .doctor-navbar-item {
+    font-size: 16px;
+  }
+}
+
+/* Navbar fit refinement: align brand/menu/logout in one balanced frame */
+.doctor-route-topbar,
+.pharmacy-route-topbar {
+  justify-content: space-between;
+  padding-inline: clamp(16px, 2.2vw, 30px);
+}
+
+.doctor-navbar-container {
+  max-width: 100%;
+  padding-inline: clamp(16px, 2.2vw, 30px);
+  gap: 14px;
+}
+
+.doctor-route-brand,
+.doctor-navbar-brand,
+.pharmacy-navbar-brand,
+.pharmacy-route-brand {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.doctor-route-nav,
+.pharmacy-route-nav,
+.doctor-navbar-menu-desktop {
+  flex: 1 1 auto;
+  justify-content: center;
+  margin: 0 clamp(8px, 1.8vw, 20px);
+}
+
+/* Doctor route nav: align a bit more left with tighter spacing
+   while keeping logo size/placement unchanged */
+.doctor-route-nav {
+  justify-content: flex-start;
+  margin: 0 clamp(4px, 1.2vw, 12px);
+  gap: clamp(6px, 0.9vw, 10px);
+}
+
+.doctor-route-right,
+.pharmacy-route-right,
+.doctor-navbar-right {
+  margin-left: auto;
+}
+
+.doctor-route-logo,
+.doctor-navbar-logo-image,
+.pharmacy-navbar-logo-image,
+.pharmacy-route-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.doctor-route-logo .mesys-logo__image,
+.doctor-navbar-logo-image .mesys-logo__image,
+.pharmacy-navbar-logo-image .mesys-logo__image,
+.pharmacy-route-logo .mesys-logo__image {
+  height: 44px !important;
+  width: auto !important;
+  object-fit: contain !important;
+  object-position: left center;
+  filter: drop-shadow(0 4px 10px rgba(15, 48, 105, 0.24)) contrast(1.14) saturate(1.08);
+}
+
+@media (max-width: 768px) {
+  .doctor-route-brand,
+  .doctor-navbar-brand,
+  .pharmacy-navbar-brand,
+  .pharmacy-route-brand {
+    margin-left: 0 !important;
+  }
+
+  .doctor-route-logo,
+  .doctor-navbar-logo-image,
+  .pharmacy-navbar-logo-image,
+  .pharmacy-route-logo {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .doctor-route-logo .mesys-logo__image,
+  .doctor-navbar-logo-image .mesys-logo__image,
+  .pharmacy-navbar-logo-image .mesys-logo__image,
+  .pharmacy-route-logo .mesys-logo__image {
+    height: 36px !important;
+    width: auto !important;
   }
 }

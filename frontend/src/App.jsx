@@ -1,4 +1,5 @@
-﻿import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import AdminDashboardApp from './adminDashboard/AdminDashboardApp';
 import DoctorRoutesApp from './doctorDashboard/DoctorRoutesApp';
 import PatientDashboardApp from './patientDashboard/PatientDashboardApp';
 import PharmacyDashboardApp from './pharmacyDashboard/PharmacyDashboardApp';
@@ -40,6 +41,17 @@ function PharmacyEntry() {
   return <PharmacyDashboardApp onLogout={handleLogout} />;
 }
 
+function AdminEntry() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem(ROLE_KEY);
+    navigate('/');
+  };
+
+  return <AdminDashboardApp onLogout={handleLogout} />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -48,6 +60,7 @@ export default function App() {
         <Route path="/patient" element={<PatientEntry />} />
         <Route path="/doctor/*" element={<DoctorEntry />} />
         <Route path="/pharmacy" element={<PharmacyEntry />} />
+        <Route path="/admin" element={<AdminEntry />} />
         <Route path="/register" element={<RegistrationPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,7 +1,58 @@
-﻿import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Mic, MicOff, Sparkles } from 'lucide-react';
 import MesysLogo from '../components/common/MesysLogo';
 import { DOCTORS, SYMPTOM_MAP } from '../data/mockData';
 import { usePatientData } from '../../shared/usePatientData';
+
+const TRIAGE_EMERGENCY_KEYWORDS = [
+  'chest pain',
+  'breathless',
+  'breathing issue',
+  'faint',
+  'unconscious',
+  'stroke',
+  'bleeding',
+  'severe',
+];
+
+function getSpeechRecognition() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function mapSpecializations(symptomText) {
+  const keyword = symptomText.toLowerCase();
+  return Object.entries(SYMPTOM_MAP)
+    .filter(([entry]) => keyword.includes(entry))
+    .flatMap(([, value]) => value);
+}
+
+function buildTriage(symptomText, doctors) {
+  const specializations = mapSpecializations(symptomText);
+  const emergency = TRIAGE_EMERGENCY_KEYWORDS.some((keyword) =>
+    symptomText.toLowerCase().includes(keyword),
+  );
+
+  const severity = emergency
+    ? 'High Risk'
+    : specializations.length > 1
+      ? 'Moderate'
+      : 'Low';
+
+  const assignedDoctor =
+    doctors.find((doctor) =>
+      specializations.some((spec) =>
+        doctor.spec.toLowerCase().includes(spec.toLowerCase()),
+      ),
+    ) || doctors[0] || null;
+
+  return {
+    severity,
+    emergency,
+    specializations,
+    assignedDoctor,
+    eta: emergency ? 'Immediate triage' : 'Within 15-20 minutes',
+  };
+}
 
 export default function AppointmentsPage() {
   const [sub, setSub] = useState('upcoming');
@@ -11,24 +62,44 @@ export default function AppointmentsPage() {
   const [symptomFilter, setSymptomFilter] = useState('');
   const [booked, setBooked] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
+  const [triageResult, setTriageResult] = useState(null);
+  const [triageLoading, setTriageLoading] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
   const { data, updateData } = usePatientData();
+  const recognitionRef = useRef(null);
+  const triageTimerRef = useRef(null);
 
   const appointments = data.appointments;
 
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      }
+      if (triageTimerRef.current) {
+        clearTimeout(triageTimerRef.current);
+      }
+    };
+  }, []);
+
   const filteredDocs = symptomFilter
     ? DOCTORS.filter((doctor) => {
-        const keyword = symptomFilter.toLowerCase();
-        const specs = Object.entries(SYMPTOM_MAP)
-          .filter(([entry]) => keyword.includes(entry))
-          .flatMap(([, value]) => value);
+        const specs = mapSpecializations(symptomFilter);
         return specs.length === 0 || specs.some((spec) => doctor.spec.toLowerCase().includes(spec.toLowerCase()));
       })
     : DOCTORS;
 
+  const showMessage = (message) => {
+    setActionMessage(message);
+    setTimeout(() => setActionMessage(''), 2200);
+  };
+
   const confirmBooking = () => {
     if (!selectedDoc || !bookDate || !bookTime) {
-      setActionMessage('Please select doctor, date and time.');
-      setTimeout(() => setActionMessage(''), 2200);
+      showMessage('Please select doctor, date and time.');
       return;
     }
 
@@ -59,8 +130,8 @@ export default function AppointmentsPage() {
       setBooked(false);
       setSub('upcoming');
     }, 2000);
-    setActionMessage('Appointment booked successfully.');
-    setTimeout(() => setActionMessage(''), 2200);
+
+    showMessage('Appointment booked successfully.');
   };
 
   const cancelAppointment = (appointmentId) => {
@@ -68,8 +139,7 @@ export default function AppointmentsPage() {
       ...current,
       appointments: current.appointments.map((item) => (item.id === appointmentId ? { ...item, status: 'cancelled' } : item)),
     }));
-    setActionMessage('Appointment marked as cancelled.');
-    setTimeout(() => setActionMessage(''), 2200);
+    showMessage('Appointment marked as cancelled.');
   };
 
   const rescheduleAppointment = (appointment) => {
@@ -80,23 +150,87 @@ export default function AppointmentsPage() {
     setBookDate(new Date().toISOString().split('T')[0]);
     setBookTime(appointment.time || '');
     setSub('book');
-    setActionMessage('Choose new date/time and confirm booking.');
-    setTimeout(() => setActionMessage(''), 2200);
+    showMessage('Choose new date/time and confirm booking.');
   };
 
   const viewSummary = (appointment) => {
-    setActionMessage(`Summary: ${appointment.doctor} consultation for ${appointment.type}.`);
-    setTimeout(() => setActionMessage(''), 2400);
+    showMessage(`Summary: ${appointment.doctor} consultation for ${appointment.type}.`);
+  };
+
+  const runSmartTriage = () => {
+    if (!symptomFilter.trim()) {
+      showMessage('Add symptoms first to run smart triage.');
+      return;
+    }
+
+    if (triageTimerRef.current) {
+      clearTimeout(triageTimerRef.current);
+    }
+
+    setTriageLoading(true);
+    setTriageResult(null);
+
+    triageTimerRef.current = setTimeout(() => {
+      const result = buildTriage(symptomFilter, filteredDocs.length ? filteredDocs : DOCTORS);
+      setTriageResult(result);
+      setTriageLoading(false);
+
+      if (!selectedDoc && result.assignedDoctor) {
+        setSelectedDoc(result.assignedDoctor);
+      }
+
+      showMessage(
+        result.emergency
+          ? 'Emergency flag detected. Please book earliest slot.'
+          : 'AI triage completed. Doctor assignment is ready.',
+      );
+    }, 1300);
+  };
+
+  const toggleVoiceInput = () => {
+    if (voiceListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setVoiceListening(false);
+      return;
+    }
+
+    const SpeechRecognition = getSpeechRecognition();
+    if (!SpeechRecognition) {
+      showMessage('Voice input is not supported in this browser.');
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (!transcript) return;
+      setSymptomFilter((prev) => (prev ? `${prev}, ${transcript}` : transcript));
+      showMessage('Voice note captured into symptom field.');
+    };
+
+    recognition.onerror = () => {
+      showMessage('Microphone permission is required for voice input.');
+      setVoiceListening(false);
+    };
+
+    recognition.onend = () => {
+      setVoiceListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setVoiceListening(true);
   };
 
   return (
     <div className="page">
       <div className="page-hero">
         <div className="page-hero-content">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <MesysLogo size="icon" />
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>MESYS Health</span>
-          </div>
+
           <h1>Appointments</h1>
           <p>Manage your doctor visits, past and upcoming</p>
         </div>
@@ -196,7 +330,74 @@ export default function AppointmentsPage() {
                 onChange={(event) => setSymptomFilter(event.target.value)}
                 placeholder="e.g. chest pain, stomach ache, skin rash..."
               />
+
+              <div className="patient-enh-actions-row">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm patient-enh-voice-btn"
+                  onClick={toggleVoiceInput}
+                >
+                  {voiceListening ? <MicOff size={14} /> : <Mic size={14} />}
+                  {voiceListening ? 'Stop Voice Input' : 'Voice Input'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm patient-enh-triage-btn"
+                  onClick={runSmartTriage}
+                >
+                  <Sparkles size={14} />
+                  Run AI Triage
+                </button>
+              </div>
             </div>
+
+            {triageLoading ? (
+              <div className="patient-triage-card patient-triage-card--loading">
+                <div className="patient-triage-loader" />
+                <div>
+                  <div className="patient-triage-title">AI Triage in progress</div>
+                  <p>Analyzing symptoms and assigning doctor...</p>
+                </div>
+              </div>
+            ) : null}
+
+            {triageResult ? (
+              <div className="patient-triage-card">
+                <div className="patient-triage-head">
+                  <div>
+                    <div className="patient-triage-title">Smart Triage Result</div>
+                    <p>Doctor assignment and emergency assessment based on symptom summary.</p>
+                  </div>
+                  <span className={`badge ${triageResult.emergency ? 'badge-red' : triageResult.severity === 'Moderate' ? 'badge-amber' : 'badge-green'}`}>
+                    {triageResult.severity}
+                  </span>
+                </div>
+
+                <div className="patient-triage-grid">
+                  <div>
+                    <span className="record-key">Assigned Doctor</span>
+                    <strong>{triageResult.assignedDoctor?.name || 'General Physician'}</strong>
+                    <p>{triageResult.assignedDoctor?.spec || 'General Medicine'}</p>
+                  </div>
+                  <div>
+                    <span className="record-key">Recommended Specialization</span>
+                    <strong>
+                      {triageResult.specializations.length
+                        ? triageResult.specializations.join(', ')
+                        : 'General Medicine'}
+                    </strong>
+                    <p>Expected response: {triageResult.eta}</p>
+                  </div>
+                </div>
+
+                {triageResult.emergency ? (
+                  <div className="patient-triage-emergency">
+                    <AlertTriangle size={15} />
+                    Emergency signal detected. Book earliest available slot and keep emergency contact ready.
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {symptomFilter ? (
               <div className="alert-strip alert-info mb-12">
@@ -258,3 +459,4 @@ export default function AppointmentsPage() {
     </div>
   );
 }
+

@@ -1,8 +1,8 @@
 const SIZE_MAP = {
-  icon: { width: 34, height: 34 },
-  sm: { width: 118, height: 38 },
-  md: { width: 148, height: 46 },
-  lg: { width: 178, height: 56 },
+  icon: { width: 60, height: 40 },
+  sm: { width: 180, height: 58 },
+  md: { width: 240, height: 76 },
+  lg: { width: 280, height: 90 },
 };
 
 export default function MesysLogo({ size = 'md', className = '' }) {
@@ -24,12 +24,9 @@ export default function MesysLogo({ size = 'md', className = '' }) {
       <img
         src="/logo.png"
         alt="MESYS Health"
+        className="logo-img"
         style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-          display: 'block',
-          filter: 'drop-shadow(0 3px 8px rgba(0, 0, 0, 0.18))',
+          filter: 'drop-shadow(0 4px 10px rgba(18, 56, 118, 0.22))'
         }}
       />
     </div>

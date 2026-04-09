@@ -1,4 +1,4 @@
-import MesysLogo from '../components/common/MesysLogo';
+
 
 const NAV_ITEMS = [
   { id: 'requests', label: 'Requests' },
@@ -14,9 +14,7 @@ export default function PharmacyTopNavbar({
 }) {
   return (
     <header className="pharmacy-route-topbar">
-      <div className="pharmacy-route-brand">
-        <MesysLogo size="sm" className="pharmacy-route-logo" />
-      </div>
+      <img src="/logo.png" alt="MESYS Health" className="logo-img pharmacy-logo" />
 
       <nav className="pharmacy-route-nav">
         {NAV_ITEMS.map((item) => (

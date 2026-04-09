@@ -4,7 +4,9 @@ export default function MesysLogo({ size = 'md', className = '' }) {
       <img
         src="/logo.png"
         alt="MESYS Health"
-        className="mesys-logo__image"
+        className="logo-img"
+        loading="eager"
+        decoding="async"
       />
     </div>
   );

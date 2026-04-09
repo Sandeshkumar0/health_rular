@@ -221,12 +221,7 @@ export default function PatientCaseView({ patientCase, aiInsights, alerts, actio
         {/* Prescriptions Tab */}
         {activeTab === 'prescriptions' && (
           <article className="card">
-            <div className="card-title-with-btn">
-              <div className="card-title">Previous Prescriptions</div>
-              <button className="btn btn-primary btn-sm" onClick={() => setShowQuickPrescribe(true)}>
-                + Add Manual Rx
-              </button>
-            </div>
+            <div className="card-title">Previous Prescriptions</div>
             {records?.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {records.map((r) => (

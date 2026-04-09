@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import LucideIcon from '../common/LucideIcon';
+import MesysLogo from '../common/MesysLogo';
 import { AppContext } from '../../context/AppContext';
 
 const AmbulanceDashboard = () => {
@@ -8,6 +9,34 @@ const AmbulanceDashboard = () => {
     
     return (
         <div className="max-w-6xl mx-auto p-6 slide-in min-h-screen">
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '10px 14px',
+                    borderRadius: '14px',
+                    marginBottom: '16px',
+                    background: 'linear-gradient(96deg, #66aeef 0%, #4e98e4 22%, #347fd0 54%, #1e5daa 100%)',
+                    boxShadow: '0 10px 24px rgba(8, 35, 86, 0.24)',
+                }}
+            >
+                <div
+                    style={{
+                        marginLeft: '20px',
+                        marginRight: '10px',
+                        width: '266px',
+                        height: '66px',
+                        overflow: 'hidden',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                    }}
+                >
+                    <MesysLogo size="lg" />
+                </div>
+                <div style={{ color: '#eef5ff', fontWeight: 800, fontSize: '18px' }}>Ambulance Dashboard</div>
+            </div>
             <div className="flex justify-between items-center mb-8">
                 <div>
                     <h2 className="text-3xl font-bold text-slate-800">Ambulance Fleet</h2>
