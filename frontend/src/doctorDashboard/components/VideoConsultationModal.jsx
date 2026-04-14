@@ -1,16 +1,56 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Mic, MicOff, Video, VideoOff, Send, Copy, Plus, Trash2 } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, Send, Copy, Plus, Trash2, ChevronDown } from 'lucide-react';
 
 const MEDICINE_SUGGESTIONS = [
   'Amlodipine', 'Lisinopril', 'Metoprolol', 'Atorvastatin', 'Aspirin',
-  'Metformin', 'Omeprazole', 'Amoxicillin', 'Ibuprofen', 'Paracetamol'
+  'Metformin', 'Omeprazole', 'Amoxicillin', 'Ibuprofen', 'Paracetamol',
 ];
+
+function extractTranscriptInsights(rawTranscript = '') {
+  const normalized = rawTranscript.trim();
+  const lowered = normalized.toLowerCase();
+  const matchedMedicines = MEDICINE_SUGGESTIONS.filter((medicine) =>
+    lowered.includes(medicine.toLowerCase()),
+  );
+
+  const extractedDiagnosis =
+    normalized.split(/diagnosis:/i)[1]?.split('\n')[0]?.trim() ||
+    (lowered.includes('fever') ? 'Fever evaluation' : '') ||
+    (lowered.includes('cough') ? 'Respiratory symptom review' : '') ||
+    (lowered.includes('chest pain') ? 'Cardiac symptom assessment' : '') ||
+    'Doctor consultation summary';
+
+  const extractedFrequency =
+    lowered.includes('twice daily') || lowered.includes('two times')
+      ? '1-0-1'
+      : lowered.includes('night')
+        ? '0-0-1'
+        : lowered.includes('morning')
+          ? '1-0-0'
+          : 'As advised';
+
+  const keywords = [
+    ...matchedMedicines,
+    ...(lowered.includes('fever') ? ['fever'] : []),
+    ...(lowered.includes('cough') ? ['cough'] : []),
+    ...(lowered.includes('chest pain') ? ['chest pain'] : []),
+    ...(lowered.includes('bp') || lowered.includes('blood pressure') ? ['blood pressure'] : []),
+    ...(lowered.includes('sugar') || lowered.includes('diabetes') ? ['diabetes'] : []),
+  ];
+
+  return {
+    diagnosis: extractedDiagnosis,
+    keywords: [...new Set(keywords)],
+    medicines: matchedMedicines.map((name) => ({ name, dose: extractedFrequency })),
+  };
+}
 
 export default function VideoConsultationModal({ patientName, initialStream, onClose, onSendPrescription }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const recognitionRef = useRef(null);
-  
+  const prescriptionSectionRef = useRef(null);
+
   const [isVideoOn, setIsVideoOn] = useState(() => Boolean(initialStream));
   const [isMicOn, setIsMicOn] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -19,8 +59,9 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
   const [notes, setNotes] = useState('');
   const [newMedicine, setNewMedicine] = useState({ name: '', dose: '' });
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showTranscriptPanel, setShowTranscriptPanel] = useState(false);
+  const [transcriptKeywords, setTranscriptKeywords] = useState([]);
 
-  // Initialize speech recognition
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -30,10 +71,10 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
       recognitionRef.current.language = 'en-US';
 
       recognitionRef.current.onresult = (event) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const currentTranscript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            setTranscript((prev) => prev + ' ' + transcript);
+            setTranscript((prev) => prev + ' ' + currentTranscript);
           }
         }
       };
@@ -42,17 +83,17 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
         console.log('Speech recognition error:', event.error);
       };
     }
+
     return () => {
       if (recognitionRef.current) recognitionRef.current.abort();
     };
   }, []);
 
-  // Initialize video stream
   const startVideo = useCallback(async () => {
     try {
       streamRef.current = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true }
+        audio: { echoCancellation: true, noiseSuppression: true },
       });
       if (videoRef.current) {
         videoRef.current.srcObject = streamRef.current;
@@ -88,16 +129,29 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
     }
   };
 
-  // Auto-extract info from transcript
   const parseTranscript = () => {
-    const text = transcript.toLowerCase();
-    const extractedDiagnosis = text.split('diagnosis:')[1]?.split('\n')[0]?.trim() || 'Doctor consultation summary';
-    setDiagnosis(extractedDiagnosis || diagnosis);
+    const insights = extractTranscriptInsights(transcript);
+    setDiagnosis(insights.diagnosis || diagnosis);
+    setTranscriptKeywords(insights.keywords);
+    setShowTranscriptPanel(true);
+  };
 
-    // Try to extract medicines if mentioned
-    const medicineKeywords = ['prescribe', 'medicine', 'drug', 'medication', 'give', 'take'];
-    if (medicineKeywords.some((keyword) => text.includes(keyword))) {
-      console.log('Medicines mentioned in transcript');
+  const applyTranscriptKeywords = () => {
+    const insights = extractTranscriptInsights(transcript);
+    setShowTranscriptPanel(true);
+    setDiagnosis(insights.diagnosis || diagnosis);
+    setTranscriptKeywords(insights.keywords);
+
+    if (insights.medicines.length) {
+      setMedicines((prev) => {
+        const existingNames = new Set(prev.map((item) => item.name.trim().toLowerCase()).filter(Boolean));
+        const nextMedicines = insights.medicines.filter((item) => !existingNames.has(item.name.toLowerCase()));
+        return [...prev, ...nextMedicines];
+      });
+    }
+
+    if (!notes.trim() && insights.keywords.length) {
+      setNotes(`Transcript keywords: ${insights.keywords.join(', ')}`);
     }
   };
 
@@ -139,20 +193,24 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
     onClose?.();
   };
 
+  const scrollPrescriptionDown = () => {
+    prescriptionSectionRef.current?.scrollBy({
+      top: 320,
+      behavior: 'smooth',
+    });
+  };
+
   return (
     <div className="video-modal-overlay">
       <div className="video-modal-card">
-        {/* Header */}
         <div className="video-modal-header">
-          <h2>📹 Video Consultation - {patientName}</h2>
+          <h2>Video Consultation - {patientName}</h2>
           <div className="video-modal-actions">
             <button className="btn btn-danger" onClick={handleClose}>End Call</button>
           </div>
         </div>
 
-        {/* Main Video Grid */}
         <div className="video-modal-body">
-          {/* Left: Video Feed + Transcript */}
           <div className="video-section">
             <div className="video-feed-wrapper">
               <video ref={videoRef} autoPlay playsInline muted className="video-feed" />
@@ -164,7 +222,6 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
               )}
             </div>
 
-            {/* Controls */}
             <div className="video-controls">
               <button
                 className={`video-btn ${isVideoOn ? 'active' : ''}`}
@@ -193,23 +250,34 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
               </button>
             </div>
 
-            {/* Transcript Display */}
-            {transcript && (
-              <div className="transcript-box">
-                <div className="transcript-label">📝 Live Transcript</div>
-                <div className="transcript-text">{transcript}</div>
-                <button className="copy-btn" onClick={() => navigator.clipboard.writeText(transcript)}>
-                  <Copy size={14} /> Copy
+            {showTranscriptPanel && (
+              <div className="transcript-box transcript-box--expanded">
+                <div className="transcript-box__head">
+                  <div className="transcript-label">Video Call Transcript</div>
+                  <button className="copy-btn" onClick={() => navigator.clipboard.writeText(transcript)}>
+                    <Copy size={14} /> Copy
+                  </button>
+                </div>
+                <div className="transcript-text">
+                  {transcript || 'Transcript will appear here after speech is captured from the consultation.'}
+                </div>
+                {transcriptKeywords.length ? (
+                  <div className="transcript-keywords">
+                    {transcriptKeywords.map((keyword) => (
+                      <span key={keyword} className="transcript-keyword-chip">{keyword}</span>
+                    ))}
+                  </div>
+                ) : null}
+                <button className="copy-btn transcript-action-btn" onClick={applyTranscriptKeywords}>
+                  <Plus size={14} /> Find Keywords & Add to Prescription
                 </button>
               </div>
             )}
           </div>
 
-          {/* Right: Prescription Form */}
-          <div className="prescription-form-section">
-            <div className="form-title">📋 Generate Prescription</div>
+          <div className="prescription-form-section" ref={prescriptionSectionRef}>
+            <div className="form-title">Generate Prescription</div>
 
-            {/* Diagnosis */}
             <div className="form-field">
               <label className="form-label">Diagnosis *</label>
               <textarea
@@ -221,7 +289,6 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
               />
             </div>
 
-            {/* Medicines */}
             <div className="form-field">
               <label className="form-label">Prescribed Medicines *</label>
               <div className="medicine-input-row">
@@ -245,27 +312,25 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
                 </button>
               </div>
 
-              {/* Suggestions */}
               {showSuggestions && newMedicine.name.length > 0 && (
                 <div className="suggestions-list">
-                  {MEDICINE_SUGGESTIONS.filter((m) =>
-                    m.toLowerCase().includes(newMedicine.name.toLowerCase())
-                  ).map((med) => (
+                  {MEDICINE_SUGGESTIONS.filter((medicine) =>
+                    medicine.toLowerCase().includes(newMedicine.name.toLowerCase()),
+                  ).map((medicine) => (
                     <button
-                      key={med}
+                      key={medicine}
                       className="suggestion-item"
                       onClick={() => {
-                        setNewMedicine({ ...newMedicine, name: med });
+                        setNewMedicine({ ...newMedicine, name: medicine });
                         setShowSuggestions(false);
                       }}
                     >
-                      {med}
+                      {medicine}
                     </button>
                   ))}
                 </div>
               )}
 
-              {/* Added Medicines List */}
               <div className="medicines-list">
                 {medicines.map((med, idx) => (
                   <div key={idx} className="medicine-chip">
@@ -283,9 +348,8 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
               </div>
             </div>
 
-            {/* Notes */}
             <div className="form-field">
-              <label className="form-label">Doctor's Notes (Optional)</label>
+              <label className="form-label">Doctor&apos;s Notes (Optional)</label>
               <textarea
                 className="form-input"
                 rows={2}
@@ -295,7 +359,6 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
               />
             </div>
 
-            {/* Action Buttons */}
             <div className="form-actions">
               <button className="btn btn-secondary" onClick={handleClose}>
                 Cancel
@@ -304,6 +367,16 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
                 <Send size={16} /> Send Prescription
               </button>
             </div>
+
+            <button
+              type="button"
+              className="scroll-down-btn"
+              onClick={scrollPrescriptionDown}
+              title="Scroll down"
+            >
+              <ChevronDown size={16} />
+              <span>Scroll Down</span>
+            </button>
           </div>
         </div>
       </div>

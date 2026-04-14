@@ -1,5 +1,5 @@
 import { getHealthData } from '../../shared/healthStore';
-import { downloadPdfFromLines } from '../../shared/pdfUtils';
+import { downloadProfessionalPrescriptionPdf } from '../../shared/pdfUtils';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -123,6 +123,21 @@ function generatePatientDummyData(appointment) {
     },
   ];
 
+  const imagingReports = [
+    {
+      id: `IMG-${patientId}-001`,
+      imagingType: 'X-ray Chest',
+      reportUrl: '#',
+      date: '2026-03-08',
+    },
+    {
+      id: `IMG-${patientId}-002`,
+      imagingType: 'CT Scan Thorax',
+      reportUrl: '#',
+      date: '2026-03-01',
+    },
+  ];
+
   // Previous consultation notes
   const records = [
     {
@@ -130,21 +145,36 @@ function generatePatientDummyData(appointment) {
       date: '2026-04-02',
       doctor: 'Dr. Aryan Sharma',
       diagnosis: 'Follow-up consultation for Hypertension',
+      icd10Code: 'I10',
       summary: 'Patient BP well controlled on current medication. Continue current regimen.',
       medicines: ['Aspirin 75mg daily', 'Atorvastatin 20mg daily'],
+      admissionDetails: {
+        admitted: false,
+        wardType: 'OPD',
+        icuRequired: false,
+        dischargeSummaryReference: `DS-${patientId}-001`,
+      },
     },
     {
       id: `CONS-${patientId}-002`,
       date: '2026-03-20',
       doctor: 'Dr. Rajesh Patel',
       diagnosis: 'Hypertension with dyslipidemia management',
+      icd10Code: 'E78.5',
       summary: 'Patient compliant with medications. Lipid profile shows borderline high cholesterol.',
       medicines: ['Amlodipine 5mg', 'Metformin 500mg'],
+      admissionDetails: {
+        admitted: false,
+        wardType: 'OPD',
+        icuRequired: false,
+        dischargeSummaryReference: `DS-${patientId}-002`,
+      },
     },
   ];
 
   return {
     basicInfo: {
+      resourceType: 'Patient',
       name: appointment.patientName,
       age: appointment.age,
       gender: appointment.gender,
@@ -155,12 +185,36 @@ function generatePatientDummyData(appointment) {
       address: 'New Delhi, India',
       bloodGroup: ['A+', 'B+', 'O+', 'AB+'][hash % 4],
       emergencyContact: 'Family Member - 9876543210',
+      abhaId: `${appointment.patientId.replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`,
+      allergies: {
+        drugAllergies: ['Penicillin'],
+        foodAllergies: ['Peanuts'],
+        severity: 'Moderate',
+      },
+      insurance: {
+        provider: 'Ayushman Bharat PM-JAY',
+        policyNumber: `PMJAY-${appointment.patientId.replace(/[^A-Z0-9]/gi, '').slice(-6)}`,
+        coverageDetails: 'Consultation, diagnostics, and medically necessary admissions',
+        claimStatus: 'Pending',
+      },
+      consent: {
+        dataSharingConsentStatus: 'Granted',
+        shared_with: ['MESYS Doctor Console', 'MESYS EHR Cloud'],
+      },
+      fhir: {
+        resourceType: 'Patient',
+        identifier: [
+          { system: 'https://healthid.ndhm.gov.in', value: `${appointment.patientId.replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01` },
+          { system: 'https://mesys.local/patient-id', value: appointment.patientId },
+        ],
+      },
     },
     vitals: vitalsHistory[0],
     vitalsHistory: vitalsHistory,
     records: records,
     prescriptions: prescriptions,
     labs: labs,
+    imagingReports,
     chatbotSummary: {
       severity: appointment.chatbotSeverity || 'Moderate',
       symptoms: appointment.reason,
@@ -244,47 +298,19 @@ export function buildAiDoctorInsights(patientCase) {
 }
 
 export async function generatePrescriptionPdf({ doctorName, patientName, diagnosis, medicines, notes }) {
-  const title = 'Auto Prescription';
-  const lines = [
-    `Doctor: ${doctorName}`,
-    `Patient: ${patientName}`,
-    `Diagnosis: ${diagnosis || 'N/A'}`,
-    `Medicines: ${medicines || 'N/A'}`,
-    `Notes: ${notes || 'N/A'}`,
-  ];
-
-  try {
-    if (!window.jspdf?.jsPDF) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
-      });
-    }
-
-    if (window.jspdf?.jsPDF) {
-      const doc = new window.jspdf.jsPDF();
-      doc.setFontSize(16);
-      doc.text(title, 14, 16);
-      doc.setFontSize(11);
-      let y = 28;
-      lines.forEach((line) => {
-        const wrapped = doc.splitTextToSize(line, 180);
-        doc.text(wrapped, 14, y);
-        y += wrapped.length * 6 + 2;
-      });
-      doc.save(`prescription-${Date.now()}.pdf`);
-      return;
-    }
-  } catch {
-    // fallback below
-  }
-
-  downloadPdfFromLines({
+  downloadProfessionalPrescriptionPdf({
     fileName: `prescription-${Date.now()}.pdf`,
-    title,
-    lines,
+    hospitalName: 'MESYS Hospital',
+    hospitalTagline: 'District Health Center, Rural Zone - 562110',
+    doctorName: doctorName || 'Dr. MESYS Doctor',
+    patientName: patientName || 'Patient',
+    date: new Date().toLocaleDateString('en-IN'),
+    diagnosis: diagnosis || 'General diagnosis',
+    complaints: notes || diagnosis || 'Follow-up consultation',
+    observations: notes || 'Clinical observations noted.',
+    investigations: 'As needed',
+    medicines: medicines || 'General medication plan',
+    icdCode: 'A09',
+    signatureName: (doctorName || 'Dr. MESYS Doctor').replace(/^Dr\\.?\\s*/i, ''),
   });
 }

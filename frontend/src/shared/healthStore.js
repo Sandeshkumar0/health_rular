@@ -1,4 +1,6 @@
-import { APPOINTMENTS_DATA, PATIENT, RECORDS, VITALS_HISTORY } from '../patientDashboard/data/mockData';
+import { APPOINTMENTS_DATA, PATIENT, PATIENT_PROFILES, RECORDS, VITALS_HISTORY } from '../patientDashboard/data/mockData';
+import { INITIAL_AMBULANCES } from '../data/mockData';
+import { DEFAULT_PATIENT_CLINICAL_DECISION } from './patientSymptomIcuMock';
 
 // Single source of truth for client-side state hydration and persistence.
 // Versioned key helps us migrate safely when schema changes.
@@ -131,6 +133,225 @@ const DEFAULT_PHARMACIES = [
   },
 ];
 
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function normalizeAmbulanceFleet(fleet = []) {
+  const source = Array.isArray(fleet) && fleet.length ? fleet : INITIAL_AMBULANCES;
+  return source.map((ambulance) => ({
+    ...ambulance,
+    status: ambulance.status || 'Available',
+    assignedAlertId: ambulance.assignedAlertId || null,
+    lastUpdatedAt: ambulance.lastUpdatedAt || '',
+  }));
+}
+
+function buildInsuranceDefaults(profile = {}) {
+  if ((profile.label || '').toLowerCase().includes('alcohol')) {
+    return {
+      provider: 'Ayushman Bharat PM-JAY',
+      policyNumber: 'PMJAY-ALC-90210',
+      coverageDetails: 'Inpatient liver stabilization with exclusion review',
+      claimStatus: 'Rejected',
+    };
+  }
+
+  if ((profile.label || '').toLowerCase().includes('kidney')) {
+    return {
+      provider: 'Ayushman Bharat PM-JAY',
+      policyNumber: 'PMJAY-KID-77881',
+      coverageDetails: 'Renal admission, ICU monitoring, nephrology consult cover',
+      claimStatus: 'Approved',
+    };
+  }
+
+  return {
+    provider: 'Ayushman Bharat PM-JAY',
+    policyNumber: 'PMJAY-LIV-44321',
+    coverageDetails: 'OPD liver evaluation with limited diagnostics',
+    claimStatus: 'Pending',
+  };
+}
+
+function buildConsentDefaults(profile = {}) {
+  return {
+    dataSharingConsentStatus: 'Granted',
+    shared_with: ['MESYS EHR Cloud', 'Treating Doctor', profile.patientLocation || profile.patient?.city || 'Primary Care Unit'],
+  };
+}
+
+function buildAllergyDefaults(profile = {}) {
+  if ((profile.label || '').toLowerCase().includes('kidney')) {
+    return {
+      drugAllergies: ['NSAIDs'],
+      foodAllergies: ['Excess salt diet'],
+      severity: 'High',
+    };
+  }
+
+  return {
+    drugAllergies: ['Penicillin'],
+    foodAllergies: ['Peanuts'],
+    severity: 'Moderate',
+  };
+}
+
+function buildImagingDefaults(profile = {}) {
+  if ((profile.label || '').toLowerCase().includes('kidney')) {
+    return [
+      {
+        id: `${profile.id}-img-1`,
+        type: 'CT Scan Abdomen',
+        reportUrl: '/reports/ct-kidney-followup.pdf',
+        date: '2026-04-02',
+      },
+      {
+        id: `${profile.id}-img-2`,
+        type: 'MRI Abdomen',
+        reportUrl: '/reports/mri-kidney-review.pdf',
+        date: '2026-03-19',
+      },
+    ];
+  }
+
+  return [
+    {
+      id: `${profile.id}-img-1`,
+      type: 'X-ray Abdomen',
+      reportUrl: '/reports/xray-liver-screening.pdf',
+      date: '2026-04-01',
+    },
+  ];
+}
+
+function withEhrPatientFields(patient = {}, profile = {}) {
+  const abhaId = patient.abhaId || `${String(patient.id || 'MESYS').replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`;
+  return {
+    resourceType: patient.resourceType || 'Patient',
+    abhaId,
+    allergies: patient.allergies || buildAllergyDefaults(profile),
+    insurance: patient.insurance || buildInsuranceDefaults(profile),
+    consent: patient.consent || buildConsentDefaults(profile),
+    fhir: patient.fhir || {
+      resourceType: 'Patient',
+      identifier: [
+        { system: 'https://healthid.ndhm.gov.in', value: abhaId },
+        { system: 'https://mesys.local/patient-id', value: patient.id || 'MESYS-PATIENT' },
+      ],
+    },
+    ...patient,
+  };
+}
+
+function withVisitEhrFields(records = [], profile = {}) {
+  return records.map((record, index) => ({
+    ...record,
+    icd10Code:
+      record.icd10Code ||
+      profile.patientClinicalDecision?.doctorDiagnosisSync?.icd10Code ||
+      profile.patientClinicalDecision?.icd10Code ||
+      'R69',
+    admissionDetails: record.admissionDetails || {
+      admitted: Boolean(profile.patientClinicalDecision?.admissionRequired),
+      wardType: profile.patientClinicalDecision?.icuRequired ? 'ICU' : profile.patientClinicalDecision?.admissionRequired ? 'General Ward' : 'OPD',
+      icuRequired: Boolean(profile.patientClinicalDecision?.icuRequired),
+      dischargeSummaryReference: `DS-${String(profile.patient?.id || 'PAT').replace(/[^A-Z0-9]/gi, '').slice(-6)}-${index + 1}`,
+    },
+  }));
+}
+
+function normalizePatientProfiles(profiles = []) {
+  const source = Array.isArray(profiles) && profiles.length ? profiles : PATIENT_PROFILES;
+  return source.map((profile) => ({
+    ...profile,
+    patient: withEhrPatientFields({ ...(profile.patient || {}) }, profile),
+    records: withVisitEhrFields(Array.isArray(profile.records) ? profile.records : [], profile),
+    vitalsHistory: Array.isArray(profile.vitalsHistory) ? profile.vitalsHistory : [],
+    appointments: Array.isArray(profile.appointments) ? profile.appointments : clone(APPOINTMENTS_DATA),
+    prescriptions: Array.isArray(profile.prescriptions) ? profile.prescriptions : [],
+    labReports: Array.isArray(profile.labReports) ? profile.labReports : [],
+    imagingReports: Array.isArray(profile.imagingReports) ? profile.imagingReports : buildImagingDefaults(profile),
+    dischargeSummaries: Array.isArray(profile.dischargeSummaries) ? profile.dischargeSummaries : [],
+    chatbotSummary: { ...(profile.chatbotSummary || {}) },
+    patientClinicalDecision: {
+      ...DEFAULT_PATIENT_CLINICAL_DECISION,
+      ...(profile.patientClinicalDecision || {}),
+      doctorDiagnosisSync:
+        profile.patientClinicalDecision?.doctorDiagnosisSync || DEFAULT_PATIENT_CLINICAL_DECISION.doctorDiagnosisSync,
+    },
+  }));
+}
+
+function getActiveProfile(profiles = [], activeProfileId) {
+  return (
+    profiles.find((profile) => profile.id === activeProfileId) ||
+    profiles[0] || {
+      patient: PATIENT,
+      patientLocation: PATIENT.city,
+      records: RECORDS,
+      vitalsHistory: VITALS_HISTORY,
+      appointments: APPOINTMENTS_DATA,
+      prescriptions: [],
+      labReports: [],
+      imagingReports: [],
+      dischargeSummaries: [],
+      chatbotSummary: {},
+      patientClinicalDecision: DEFAULT_PATIENT_CLINICAL_DECISION,
+    }
+  );
+}
+
+function applyProfileToRoot(data, profile) {
+  return {
+    ...data,
+    patient: withEhrPatientFields(clone(profile.patient || PATIENT), profile),
+    patientLocation: profile.patientLocation || profile.patient?.city || PATIENT.city,
+    records: withVisitEhrFields(clone(profile.records || []), profile),
+    vitalsHistory: clone(profile.vitalsHistory || []),
+    appointments: clone(profile.appointments || APPOINTMENTS_DATA),
+    prescriptions: clone(profile.prescriptions || []),
+    labReports: clone(profile.labReports || []),
+    imagingReports: clone(profile.imagingReports || []),
+    dischargeSummaries: clone(profile.dischargeSummaries || []),
+    chatbotSummary: clone(profile.chatbotSummary || {}),
+    patientClinicalDecision: clone(profile.patientClinicalDecision || DEFAULT_PATIENT_CLINICAL_DECISION),
+  };
+}
+
+function syncActiveRootToProfiles(baseData, profiles, previousState, activeProfileId) {
+  if (!previousState || previousState.activePatientProfileId !== activeProfileId) {
+    return profiles;
+  }
+
+  return profiles.map((profile) =>
+    profile.id === activeProfileId
+      ? {
+          ...profile,
+          patient: withEhrPatientFields(clone(baseData.patient || profile.patient), profile),
+          patientLocation: baseData.patientLocation || profile.patientLocation,
+          records: withVisitEhrFields(clone(baseData.records || profile.records || []), profile),
+          vitalsHistory: clone(baseData.vitalsHistory || profile.vitalsHistory || []),
+          appointments: clone(baseData.appointments || profile.appointments || []),
+          prescriptions: clone(baseData.prescriptions || profile.prescriptions || []),
+          labReports: clone(baseData.labReports || profile.labReports || []),
+          imagingReports: clone(baseData.imagingReports || profile.imagingReports || buildImagingDefaults(profile)),
+          dischargeSummaries: clone(baseData.dischargeSummaries || profile.dischargeSummaries || []),
+          chatbotSummary: clone(baseData.chatbotSummary || profile.chatbotSummary || {}),
+          patientClinicalDecision: {
+            ...DEFAULT_PATIENT_CLINICAL_DECISION,
+            ...(profile.patientClinicalDecision || {}),
+            ...(baseData.patientClinicalDecision || {}),
+            doctorDiagnosisSync:
+              baseData.patientClinicalDecision?.doctorDiagnosisSync ||
+              profile.patientClinicalDecision?.doctorDiagnosisSync ||
+              null,
+          },
+        }
+      : profile,
+  );
+}
+
 // Canonical default domain snapshot used as fallback and schema guard.
 const defaultData = {
   patient: PATIENT,
@@ -145,6 +366,11 @@ const defaultData = {
   labReports: [
     { id: 1, name: 'Complete Blood Count', date: '10 Mar 2026', file: 'cbc_mar26.pdf', fileUrl: '' },
     { id: 2, name: 'Chest X-Ray', date: '06 Jan 2026', file: 'xray_jan26.pdf', fileUrl: '' },
+  ],
+  imagingReports: [
+    { id: 'img-1', type: 'X-ray Chest', reportUrl: '/reports/xray_jan26.pdf', date: '06 Jan 2026' },
+    { id: 'img-2', type: 'CT Scan Chest', reportUrl: '/reports/ct_mar26.pdf', date: '18 Mar 2026' },
+    { id: 'img-3', type: 'MRI Brain', reportUrl: '/reports/mri_feb26.pdf', date: '27 Feb 2026' },
   ],
   dischargeSummaries: [
     {
@@ -168,8 +394,13 @@ const defaultData = {
       'Patient reported chest discomfort for 2 days, moderate severity, possible acidity or cardiac strain. Cardiologist consult advised.',
   },
   pharmacies: DEFAULT_PHARMACIES,
+  ambulanceFleet: normalizeAmbulanceFleet(INITIAL_AMBULANCES),
+  sosAlerts: [],
   activePharmacyId: 'PHARM-001',
   prescriptionRequests: [],
+  patientClinicalDecision: DEFAULT_PATIENT_CLINICAL_DECISION,
+  patientProfiles: normalizePatientProfiles(PATIENT_PROFILES),
+  activePatientProfileId: PATIENT_PROFILES[0]?.id || 'default-patient-profile',
 };
 
 // Defensive parse keeps storage corruption from crashing the app shell.
@@ -183,7 +414,11 @@ const safeParse = (raw) => {
 
 export function getDefaultHealthData() {
   // Deep clone to guarantee callers cannot mutate module-level defaults.
-  return JSON.parse(JSON.stringify(defaultData));
+  return JSON.parse(
+    JSON.stringify(
+      applyProfileToRoot(defaultData, getActiveProfile(defaultData.patientProfiles, defaultData.activePatientProfileId)),
+    ),
+  );
 }
 
 function normalizePharmacies(pharmacies = []) {
@@ -223,24 +458,51 @@ function normalizePharmacies(pharmacies = []) {
   return merged;
 }
 
-function normalizeHealthData(input = {}) {
+function normalizeHealthData(input = {}, previousState = null) {
   // Schema normalization is intentionally permissive to support partial payloads,
   // stale localStorage snapshots, and gradual feature rollout.
   const defaults = getDefaultHealthData();
-  return {
+  const patientProfiles = syncActiveRootToProfiles(
+    {
+      ...defaults,
+      ...input,
+      patient: { ...defaults.patient, ...(input.patient || {}) },
+      records: Array.isArray(input.records) ? input.records : defaults.records,
+      vitalsHistory: Array.isArray(input.vitalsHistory) ? input.vitalsHistory : defaults.vitalsHistory,
+      appointments: Array.isArray(input.appointments) ? input.appointments : defaults.appointments,
+      prescriptions: Array.isArray(input.prescriptions) ? input.prescriptions : defaults.prescriptions,
+      labReports: Array.isArray(input.labReports) ? input.labReports : defaults.labReports,
+      dischargeSummaries: Array.isArray(input.dischargeSummaries) ? input.dischargeSummaries : defaults.dischargeSummaries,
+      chatbotSummary: { ...defaults.chatbotSummary, ...(input.chatbotSummary || {}) },
+      patientClinicalDecision: {
+        ...defaults.patientClinicalDecision,
+        ...(input.patientClinicalDecision || {}),
+        doctorDiagnosisSync: input.patientClinicalDecision?.doctorDiagnosisSync || defaults.patientClinicalDecision.doctorDiagnosisSync,
+      },
+    },
+    normalizePatientProfiles(Array.isArray(input.patientProfiles) ? input.patientProfiles : defaults.patientProfiles),
+    previousState,
+    input.activePatientProfileId || previousState?.activePatientProfileId || defaults.activePatientProfileId,
+  );
+
+  const activePatientProfileId =
+    patientProfiles.some((profile) => profile.id === (input.activePatientProfileId || previousState?.activePatientProfileId))
+      ? input.activePatientProfileId || previousState?.activePatientProfileId
+      : patientProfiles[0]?.id || defaults.activePatientProfileId;
+
+  const activeProfile = getActiveProfile(patientProfiles, activePatientProfileId);
+
+  return applyProfileToRoot({
     ...defaults,
     ...input,
-    patient: { ...defaults.patient, ...(input.patient || {}) },
-    records: Array.isArray(input.records) ? input.records : defaults.records,
-    vitalsHistory: Array.isArray(input.vitalsHistory) ? input.vitalsHistory : defaults.vitalsHistory,
-    appointments: Array.isArray(input.appointments) ? input.appointments : defaults.appointments,
-    prescriptions: Array.isArray(input.prescriptions) ? input.prescriptions : defaults.prescriptions,
-    labReports: Array.isArray(input.labReports) ? input.labReports : defaults.labReports,
-    dischargeSummaries: Array.isArray(input.dischargeSummaries) ? input.dischargeSummaries : defaults.dischargeSummaries,
     activePharmacyId: input.activePharmacyId || defaults.activePharmacyId,
     prescriptionRequests: Array.isArray(input.prescriptionRequests) ? input.prescriptionRequests : defaults.prescriptionRequests,
     pharmacies: normalizePharmacies(Array.isArray(input.pharmacies) ? input.pharmacies : defaults.pharmacies),
-  };
+    ambulanceFleet: normalizeAmbulanceFleet(Array.isArray(input.ambulanceFleet) ? input.ambulanceFleet : defaults.ambulanceFleet),
+    sosAlerts: Array.isArray(input.sosAlerts) ? input.sosAlerts : defaults.sosAlerts,
+    patientProfiles,
+    activePatientProfileId,
+  }, activeProfile);
 }
 
 export function getHealthData() {
@@ -250,18 +512,19 @@ export function getHealthData() {
   return parsed ? normalizeHealthData(parsed) : getDefaultHealthData();
 }
 
-export function saveHealthData(data) {
+export function saveHealthData(data, previousState = null) {
   // Custom event broadcasts updates within the same tab/process.
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: data }));
+  const normalized = normalizeHealthData(data, previousState);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: normalized }));
+  return normalized;
 }
 
 export function updateHealthData(updater) {
   // Functional update prevents stale writes when multiple components mutate state in sequence.
   const current = getHealthData();
   const next = updater(current);
-  saveHealthData(next);
-  return next;
+  return saveHealthData(next, current);
 }
 
 export function resetHealthData() {

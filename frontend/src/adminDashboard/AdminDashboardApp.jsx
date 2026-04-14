@@ -1,12 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AdminAIAssistantPanel from './components/AdminAIAssistantPanel';
+import AdminSosAlertsSection from './components/AdminSosAlertsSection';
+import AdminOperationsSection from './components/AdminOperationsSection';
+import {
+  ADMIN_BILLING_INSURANCE,
+  ADMIN_DEPARTMENTS,
+  ADMIN_DOCTOR_PERFORMANCE,
+  ADMIN_DOCTOR_STAFF,
+  ADMIN_PATIENT_FLOW,
+  ADMIN_PATIENT_SATISFACTION,
+} from './data/adminOperationsMockData';
 import MesysLogo from '../components/common/MesysLogo';
 import LucideIcon from '../components/common/LucideIcon';
 import './adminDashboard.css';
+import './adminExtensions.css';
 
 // Sidebar modules mirror operational domains so admins can pivot quickly
 // across patient, doctor, pharmacy, compliance, and risk views.
 const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+  { id: 'operations', label: 'Operations + AI', icon: 'sparkles' },
   { id: 'patients', label: 'Patients', icon: 'users' },
   { id: 'doctors', label: 'Doctors', icon: 'stethoscope' },
   { id: 'pharmacies', label: 'Pharmacies', icon: 'pill' },
@@ -162,11 +175,14 @@ export default function AdminDashboardApp({ onLogout }) {
   const [diseaseFilter, setDiseaseFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
   const [language, setLanguage] = useState('EN');
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const lineChartRef = useRef(null);
   const barChartRef = useRef(null);
   const pieChartRef = useRef(null);
   const chartInstancesRef = useRef([]);
+  const profileMenuRef = useRef(null);
 
   // Filter facets are derived from patient dataset to keep options contextual.
   const regions = useMemo(() => ['all', ...new Set(PATIENT_SNAPSHOT.map((entry) => entry.region))], []);
@@ -219,6 +235,22 @@ export default function AdminDashboardApp({ onLogout }) {
         return diseaseMatch && regionMatch && dayMatch && searchMatch;
       }),
     [dateFilter, diseaseFilter, regionFilter, search],
+  );
+
+  const adminAssistantContext = useMemo(
+    () => ({
+      patients: filteredPatients,
+      doctorNotes: filteredDoctors,
+      activity: filteredActivity,
+      alerts: filteredAlerts,
+      doctors: ADMIN_DOCTOR_STAFF,
+      departments: ADMIN_DEPARTMENTS,
+      patientFlow: ADMIN_PATIENT_FLOW,
+      performance: ADMIN_DOCTOR_PERFORMANCE,
+      satisfaction: ADMIN_PATIENT_SATISFACTION,
+      billing: ADMIN_BILLING_INSURANCE,
+    }),
+    [filteredActivity, filteredAlerts, filteredDoctors, filteredPatients],
   );
 
   useEffect(() => {
@@ -355,6 +387,26 @@ export default function AdminDashboardApp({ onLogout }) {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
+  useEffect(() => {
+    const onlineHandler = () => setIsOnline(true);
+    const offlineHandler = () => setIsOnline(false);
+    const outsideClickHandler = (event) => {
+      if (!profileMenuRef.current?.contains(event.target)) {
+        setShowProfileMenu(false);
+      }
+    };
+
+    window.addEventListener('online', onlineHandler);
+    window.addEventListener('offline', offlineHandler);
+    document.addEventListener('mousedown', outsideClickHandler);
+
+    return () => {
+      window.removeEventListener('online', onlineHandler);
+      window.removeEventListener('offline', offlineHandler);
+      document.removeEventListener('mousedown', outsideClickHandler);
+    };
+  }, []);
+
   const handleExport = () => {
     // UI-only placeholder; backend export endpoint can be wired later.
     setToastMessage('Report export prepared (UI-only for MVP).');
@@ -392,27 +444,31 @@ export default function AdminDashboardApp({ onLogout }) {
             <p>Rural Healthcare Command Center</p>
           </div>
           <div className="admin-topbar__right">
-            <button className="admin-icon-btn" type="button" aria-label="Notifications">
-              <LucideIcon name="bell" className="admin-icon" />
-              <span className="admin-icon-badge">4</span>
-            </button>
+            <div className={`admin-network ${isOnline ? 'is-online' : 'is-offline'}`}>
+              <LucideIcon name={isOnline ? 'wifi' : 'wifi-off'} className="admin-chip-icon" />
+              <span>{isOnline ? 'Online' : 'Offline'}</span>
+            </div>
             <button className="admin-chip-btn" type="button" onClick={toggleLanguage}>
               <LucideIcon name="globe" className="admin-chip-icon" />
               {language}
             </button>
-            <div className="admin-user">
-              <div className="admin-user__avatar">AK</div>
-              <div>
-                <strong>Admin Kumar</strong>
-                <span>System Administrator</span>
-              </div>
-            </div>
-            {onLogout ? (
-              <button className="admin-logout-btn" type="button" onClick={onLogout}>
-                <LucideIcon name="log-out" className="admin-chip-icon" />
-                Logout
+            <div className="admin-profile-wrapper" ref={profileMenuRef}>
+              <button
+                className="admin-user__avatar admin-user__avatar--button"
+                type="button"
+                aria-label="Open admin profile menu"
+                onClick={() => setShowProfileMenu((prev) => !prev)}
+              >
+                AK
               </button>
-            ) : null}
+              {showProfileMenu ? (
+                <div className="admin-profile-dropdown">
+                  <button type="button">Profile</button>
+                  <button type="button">Settings</button>
+                  {onLogout ? <button type="button" onClick={onLogout}>Logout</button> : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
 
@@ -509,6 +565,8 @@ export default function AdminDashboardApp({ onLogout }) {
               </section>
 
               <section className="admin-two-col">
+                <AdminSosAlertsSection compact />
+
                 <article className="admin-card">
                   <div className="admin-card__header">
                     <h3>Recent Activity</h3>
@@ -623,6 +681,8 @@ export default function AdminDashboardApp({ onLogout }) {
             </>
           ) : null}
 
+          {activeSection === 'operations' ? <AdminOperationsSection /> : null}
+
           {activeSection === 'patients' ? (
             <section className="admin-card">
               <div className="admin-card__header">
@@ -705,20 +765,23 @@ export default function AdminDashboardApp({ onLogout }) {
           ) : null}
 
           {activeSection === 'alerts' ? (
-            <section className="admin-card">
-              <div className="admin-card__header">
-                <h3>Alerts Module</h3>
-                <span className="admin-badge admin-badge--danger">{filteredAlerts.length} active</span>
-              </div>
-              <ul className="admin-alert-list">
-                {filteredAlerts.map((alert) => (
-                  <li key={alert.id} className={`admin-alert-item level-${alert.level}`}>
-                    <h4>{alert.title}</h4>
-                    <p>{alert.description}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <>
+              <AdminSosAlertsSection />
+              <section className="admin-card">
+                <div className="admin-card__header">
+                  <h3>Alerts Module</h3>
+                  <span className="admin-badge admin-badge--danger">{filteredAlerts.length} active</span>
+                </div>
+                <ul className="admin-alert-list">
+                  {filteredAlerts.map((alert) => (
+                    <li key={alert.id} className={`admin-alert-item level-${alert.level}`}>
+                      <h4>{alert.title}</h4>
+                      <p>{alert.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
           ) : null}
 
           {activeSection === 'settings' ? (
@@ -732,6 +795,7 @@ export default function AdminDashboardApp({ onLogout }) {
       </div>
 
       {toastMessage ? <div className="admin-toast">{toastMessage}</div> : null}
+      <AdminAIAssistantPanel contextData={adminAssistantContext} />
     </div>
   );
 }

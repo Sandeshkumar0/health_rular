@@ -19,10 +19,11 @@ import {
   getPharmacyName,
 } from '../../shared/pharmacyService';
 import { usePatientData } from '../../shared/usePatientData';
-import { downloadPdfFromLines } from '../../shared/pdfUtils';
+import { downloadClinicalReportPdf } from '../../shared/pdfUtils';
 import MesysLogo from '../components/common/MesysLogo';
 import StatusDot from '../components/common/StatusDot';
 import { bmiStatus, bpStatus, hrStatus, spo2Status } from '../utils/helpers';
+import PatientSosEmergencyCard from '../components/sos/PatientSosEmergencyCard';
 
 function TrendArrow({ direction }) {
   if (direction === 'up') {
@@ -120,10 +121,13 @@ export default function DashboardPage({ setActive }) {
       `Doctor: ${record.doctor}`,
       `Date: ${record.date}`,
     ];
-    downloadPdfFromLines({
+    downloadClinicalReportPdf({
       fileName: `record-${record.id}.pdf`,
       title: 'Patient Record Summary',
       lines: content,
+      patientName: patient.name,
+      doctorName: record.doctor || 'MESYS Doctor',
+      reportDate: record.date,
     });
     showActionToast('Record downloaded.');
   };
@@ -255,6 +259,8 @@ export default function DashboardPage({ setActive }) {
       </div>
 
       {actionToast ? <div className="alert-strip alert-info mb-16">{actionToast}</div> : null}
+
+      <PatientSosEmergencyCard />
 
       {/* ====== LOCATION & PHARMACY INFO ====== */}
       <div className="grid-2 mb-16">

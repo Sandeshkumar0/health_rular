@@ -1,12 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
+ï»¿import { useEffect, useRef, useState } from 'react';
 import { CHAT_FLOWS, SYMPTOM_MAP } from '../../data/mockData';
 import { nowTime } from '../../utils/helpers';
+
+const DUMMY_DOCTOR_POOL = [
+  { name: 'Dr. Rohit Mehta', specialization: 'Cardiologist', availability: 'Today 5:00 PM', workload: 4 },
+  { name: 'Dr. Kavita Joshi', specialization: 'Pulmonologist', availability: 'Tomorrow 10:30 AM', workload: 6 },
+  { name: 'Dr. Priya Gupta', specialization: 'Gastroenterologist', availability: 'Today 4:15 PM', workload: 3 },
+  { name: 'Dr. Arjun Das', specialization: 'Neurologist', availability: 'Tomorrow 12:00 PM', workload: 5 },
+  { name: 'Dr. Suresh Nair', specialization: 'Dermatologist', availability: 'Mon 11:00 AM', workload: 4 },
+  { name: 'Dr. Anjali Sharma', specialization: 'General Physician', availability: 'Today 6:30 PM', workload: 2 },
+];
+
+const pickSpecialist = (symptomText) => {
+  const value = symptomText.toLowerCase();
+  const mapping = [
+    { keys: ['heart attack', 'chest pain', 'chest tightness', 'cardiac'], specialist: 'Cardiologist' },
+    { keys: ['breath', 'wheeze', 'asthma', "can't breathe", 'oxygen'], specialist: 'Pulmonologist' },
+    { keys: ['stomach', 'abdomen', 'vomit', 'loose motion', 'acidity'], specialist: 'Gastroenterologist' },
+    { keys: ['headache', 'migraine', 'dizziness', 'seizure', 'neuro'], specialist: 'Neurologist' },
+    { keys: ['skin', 'rash', 'itch', 'allergy'], specialist: 'Dermatologist' },
+    { keys: ['fever', 'weakness', 'cold', 'cough', 'body pain'], specialist: 'General Physician' },
+  ];
+
+  const matchedRule = mapping.find((rule) => rule.keys.some((key) => value.includes(key)));
+  if (matchedRule) return matchedRule.specialist;
+
+  const matchedSymptomMap = Object.entries(SYMPTOM_MAP).find(([entry]) => value.includes(entry));
+  return matchedSymptomMap ? matchedSymptomMap[1][0] : 'General Physician';
+};
+
+const assignDummyDoctor = (specialist) => {
+  const matching = DUMMY_DOCTOR_POOL.filter((doctor) => doctor.specialization === specialist);
+  const pool = matching.length ? matching : DUMMY_DOCTOR_POOL.filter((doctor) => doctor.specialization === 'General Physician');
+  return pool.slice().sort((a, b) => a.workload - b.workload)[0];
+};
 
 export default function Chatbot({ open, setOpen }) {
   const [messages, setMessages] = useState([
     {
       role: 'bot',
-      text: "Namaste! ?? I'm your AI Health Assistant. Describe your symptoms and I'll help analyze them.",
+      text: "Namaste! I'm your AI Health Assistant. Describe your symptoms and I'll help analyze them.",
       time: nowTime(),
     },
   ]);
@@ -21,35 +54,46 @@ export default function Chatbot({ open, setOpen }) {
 
   const analyzeSeverity = (text) => {
     const value = text.toLowerCase();
-    if (value.includes('chest pain') || value.includes("can't breathe") || value.includes('unconscious')) return 'severe';
-    if (value.includes('moderate') || value.includes('2 days') || value.includes('vomiting')) return 'moderate';
+    if (
+      value.includes('heart attack') ||
+      value.includes('chest pain') ||
+      value.includes("can't breathe") ||
+      value.includes('unconscious') ||
+      value.includes('stroke') ||
+      value.includes('bleeding')
+    ) {
+      return 'severe';
+    }
+    if (value.includes('heart') || value.includes('moderate') || value.includes('2 days') || value.includes('vomiting')) return 'moderate';
     return 'mild';
   };
 
   const getSeverityOutput = (severity, symptom) => {
-    const matched = Object.entries(SYMPTOM_MAP).find(([entry]) => symptom.toLowerCase().includes(entry));
-    const doctorType = matched ? matched[1][0] : 'General Physician';
+    const doctorType = pickSpecialist(symptom);
+    const assignedDoctor = assignDummyDoctor(doctorType);
+    const triageMode = severity === 'mild' ? 'Rule-based triage' : 'AI + rule-based triage';
+    const routing = severity === 'severe' ? 'Priority Queue (Emergency)' : 'Standard Queue';
 
     if (severity === 'severe') {
       return {
         cls: 'sev-severe',
-        title: '?? SEVERE — Seek immediate care',
-        text: `This may be serious. Please visit an emergency room or call for help immediately.\n\nRecommended specialist: ${doctorType}`,
+        title: 'SEVERE - Seek immediate care',
+        text: `This may be serious. Please visit an emergency room or call for help immediately.\n\nTriage mode: ${triageMode}\nRecommended specialist: ${doctorType}\nAssigned doctor: ${assignedDoctor.name}\nDoctor availability: ${assignedDoctor.availability}\nWorkload considered: ${assignedDoctor.workload} active cases\nRouting: ${routing}`,
       };
     }
 
     if (severity === 'moderate') {
       return {
         cls: 'sev-moderate',
-        title: '? MODERATE — Doctor visit recommended',
-        text: `Please book an appointment soon. Avoid self-medication.\n\nPossible cause: Infection or inflammatory condition\nRecommended: ${doctorType}`,
+        title: 'MODERATE - Doctor visit recommended',
+        text: `Please book an appointment soon. Avoid self-medication.\n\nPossible cause: Infection or inflammatory condition\nTriage mode: ${triageMode}\nRecommended specialist: ${doctorType}\nAssigned doctor: ${assignedDoctor.name}\nDoctor availability: ${assignedDoctor.availability}\nWorkload considered: ${assignedDoctor.workload} active cases\nRouting: ${routing}`,
       };
     }
 
     return {
       cls: 'sev-mild',
-      title: '? MILD — Home care may help',
-      text: `Rest and hydration recommended. Monitor for 24-48 hrs.\n\nHome remedy: Warm fluids, rest, OTC medication if needed\nIf no improvement: Visit ${doctorType}`,
+      title: 'MILD - Home care may help',
+      text: `Rest and hydration recommended. Monitor for 24-48 hrs.\n\nHome remedy: Warm fluids, rest, OTC medication if needed\nTriage mode: ${triageMode}\nRecommended specialist: ${doctorType}\nAssigned doctor: ${assignedDoctor.name}\nDoctor availability: ${assignedDoctor.availability}\nWorkload considered: ${assignedDoctor.workload} active cases\nRouting: ${routing}`,
     };
   };
 
@@ -79,8 +123,9 @@ export default function Chatbot({ open, setOpen }) {
         return;
       }
 
-      const severity = analyzeSeverity(text);
-      const result = getSeverityOutput(severity, currentFlow?.key || text);
+      const symptomContext = `${currentFlow?.key || ''} ${text}`.trim();
+      const severity = analyzeSeverity(symptomContext);
+      const result = getSeverityOutput(severity, symptomContext);
       setCurrentFlow(null);
       setMessages((previous) => [
         ...previous,
@@ -110,10 +155,12 @@ export default function Chatbot({ open, setOpen }) {
 
       <div className="chatbot-panel">
         <div className="chat-header">
-          <div className="chat-header-avatar">??</div>
+          <div className="chat-header-avatar">
+            <img src="/logo.png" alt="MESYS" />
+          </div>
           <div className="chat-header-info">
             <h4>MESYS AI Assistant</h4>
-            <p>Symptom Analyzer · Health Guide</p>
+            <p>Symptom Analyzer - Health Guide</p>
           </div>
           <div className="chat-online" />
         </div>

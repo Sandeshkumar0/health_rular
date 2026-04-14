@@ -412,9 +412,110 @@
   font-weight: 700;
 }
 
+.patient-symptom-icu-section {
+  margin-top: 18px;
+}
+
+.patient-symptom-icu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.patient-symptom-icu-panel {
+  border: 1px solid #d9e8fb;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+  padding: 16px;
+  box-shadow: 0 10px 24px rgba(22, 67, 138, 0.06);
+}
+
+.patient-symptom-icu-input {
+  min-height: 110px;
+}
+
+.patient-symptom-icu-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.patient-symptom-icu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e1ecfb;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #12376a;
+}
+
+.patient-symptom-icu-item svg {
+  color: #1b66c8;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.patient-symptom-icu-item span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6882a8;
+}
+
+.patient-symptom-icu-item strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #12376a;
+}
+
+.patient-symptom-sync-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e1ecfb;
+}
+
+.patient-icu-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.patient-icu-vital-card {
+  border: 1px solid #d9e8fb;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 14px;
+}
+
+.patient-icu-vital-card span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6882a8;
+  margin-bottom: 6px;
+}
+
+.patient-icu-vital-card strong {
+  font-size: 20px;
+  color: #12376a;
+}
+
 @media (max-width: 992px) {
   .patient-discharge-grid,
-  .patient-triage-grid {
+  .patient-triage-grid,
+  .patient-symptom-icu-grid,
+  .patient-symptom-icu-result-grid,
+  .patient-icu-vitals-grid {
     grid-template-columns: 1fr;
   }
 }

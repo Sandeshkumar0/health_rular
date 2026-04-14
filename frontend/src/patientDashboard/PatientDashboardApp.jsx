@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Chatbot from './components/chatbot/Chatbot';
+import PatientSymptomIcuSection from './components/clinical/PatientSymptomIcuSection';
 import RuralAssistTools from './components/common/RuralAssistTools';
 import Navbar from './components/layout/Navbar';
 import AppointmentsPage from './pages/AppointmentsPage';
@@ -17,6 +18,7 @@ export default function PatientDashboardApp({ onLogout }) {
 
   const pages = {
     dashboard: <DashboardPage setActive={setPage} />,
+    'clinical-monitor': <PatientSymptomIcuSection />,
     pharmacies: <PharmaciesPage />,
     records: <RecordsPage />,
     vitals: <VitalsPage />,

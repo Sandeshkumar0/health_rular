@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { createSimplePdfBlob, toPdfFileName } from '../../shared/pdfUtils';
+import { createProfessionalPrescriptionPdfBlob, toPdfFileName } from '../../shared/pdfUtils';
 
 function createPrescriptionBlob(item) {
-  const content = [
-    `Prescription for: ${item.patientName || 'Patient'}`,
-    `Medicine: ${item.medicine || 'N/A'}`,
-    `Date: ${item.date || 'N/A'}`,
-    item.notes ? `Notes: ${item.notes}` : '',
-  ].filter(Boolean);
-  return createSimplePdfBlob({
-    title: 'Prescription',
-    lines: content,
+  return createProfessionalPrescriptionPdfBlob({
+    hospitalName: 'MESYS Hospital',
+    hospitalTagline: 'District Health Center, Rural Zone - 562110',
+    doctorName: item.doctor || 'Dr. MESYS Doctor',
+    patientName: item.patientName || 'Patient',
+    date: item.date || new Date().toLocaleDateString('en-IN'),
+    diagnosis: item.diagnosis || item.notes || 'General follow-up',
+    complaints: item.notes || item.details || 'Consultation follow-up',
+    observations: item.notes || 'Clinical findings reviewed',
+    investigations: Array.isArray(item.recommendedTests) ? item.recommendedTests.join(', ') : 'As needed',
+    medicines: item.medicines || item.medicine || item.details || 'Paracetamol 500mg',
+    vitals: item.vitals || {},
+    icdCode: item.icdCode || 'A09',
+    patientId: item.patientId || item.uhid || `UHID-${item.id || '1001'}`,
+    opdId: item.rxNo || item.id || `RX-${Date.now()}`,
+    signatureName: (item.doctor || 'Dr. MESYS Doctor').replace(/^Dr\.?\s*/i, ''),
   });
 }
 
@@ -38,14 +45,12 @@ export default function DoctorPrescriptionsPage({ prescriptions }) {
     const blob = createPrescriptionBlob(item);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
-    anchor.href = item.fileUrl || url;
+    anchor.href = url;
     anchor.download = toPdfFileName(item.file || `prescription-${item.id}.pdf`, `prescription-${item.id}`);
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    if (!item.fileUrl) {
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    }
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
     showToast('Prescription downloaded.');
   };
 

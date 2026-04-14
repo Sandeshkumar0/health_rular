@@ -3,6 +3,7 @@ import { useState } from 'react';
 import DoctorRouteTopbar from './components/route/DoctorRouteTopbar';
 import DoctorOverviewPage from './pages/DoctorOverviewPage';
 import DoctorAppointmentsPage from './pages/DoctorAppointmentsPage';
+import DoctorIcuMonitoringPage from './pages/DoctorIcuMonitoringPage';
 import DoctorPatientPage from './pages/DoctorPatientPage';
 import DoctorPrescriptionsPage from './pages/DoctorPrescriptionsPage';
 import {
@@ -42,6 +43,7 @@ export default function DoctorRoutesApp({ onLogout }) {
               dashboard -> appointments -> patient case -> prescriptions */}
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DoctorOverviewPage stats={DOCTOR_ROUTE_STATS} />} />
+          <Route path="icu-monitoring" element={<DoctorIcuMonitoringPage />} />
           <Route
             path="appointments"
             element={<DoctorAppointmentsPage initialAppointments={DOCTOR_ROUTE_APPOINTMENTS} onAccept={handleAccept} />}

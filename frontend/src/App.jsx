@@ -1,18 +1,34 @@
+import { useContext, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import AdminDashboardApp from './adminDashboard/AdminDashboardApp';
+import AmbulanceDashboard from './components/views/AmbulanceDashboard';
+import { AppContext, AppProvider } from './context/AppContext';
 import DoctorRoutesApp from './doctorDashboard/DoctorRoutesApp';
 import PatientDashboardApp from './patientDashboard/PatientDashboardApp';
 import PharmacyDashboardApp from './pharmacyDashboard/PharmacyDashboardApp';
 import PortalLoginPage from './pages/PortalLoginPage';
 import RegistrationPage from './pages/RegistrationPage';
+import { updateHealthData } from './shared/healthStore';
 
 const ROLE_KEY = 'mesys_active_role';
+const PATIENT_LOGIN_STORAGE_KEY = 'mesys_patient_login_profile_id';
 
 function PatientEntry() {
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const savedPatientProfileId = localStorage.getItem(PATIENT_LOGIN_STORAGE_KEY);
+    if (!savedPatientProfileId) return;
+
+    updateHealthData((current) => ({
+      ...current,
+      activePatientProfileId: savedPatientProfileId,
+    }));
+  }, []);
+
   const handleLogout = () => {
     localStorage.removeItem(ROLE_KEY);
+    localStorage.removeItem(PATIENT_LOGIN_STORAGE_KEY);
     navigate('/');
   };
 
@@ -52,6 +68,33 @@ function AdminEntry() {
   return <AdminDashboardApp onLogout={handleLogout} />;
 }
 
+function AmbulanceEntryContent({ onLogout }) {
+  const { ambulances, currentUser, setCurrentUser } = useContext(AppContext);
+
+  useEffect(() => {
+    if (!currentUser && ambulances?.length) {
+      setCurrentUser(ambulances[0]);
+    }
+  }, [ambulances, currentUser, setCurrentUser]);
+
+  return <AmbulanceDashboard onLogout={onLogout} />;
+}
+
+function AmbulanceEntry() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem(ROLE_KEY);
+    navigate('/');
+  };
+
+  return (
+    <AppProvider>
+      <AmbulanceEntryContent onLogout={handleLogout} />
+    </AppProvider>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -61,6 +104,7 @@ export default function App() {
         <Route path="/doctor/*" element={<DoctorEntry />} />
         <Route path="/pharmacy" element={<PharmacyEntry />} />
         <Route path="/admin" element={<AdminEntry />} />
+        <Route path="/ambulance" element={<AmbulanceEntry />} />
         <Route path="/register" element={<RegistrationPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

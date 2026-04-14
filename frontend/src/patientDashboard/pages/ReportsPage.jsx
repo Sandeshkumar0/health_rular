@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import MesysLogo from '../components/common/MesysLogo';
 import { usePatientData } from '../../shared/usePatientData';
-import { downloadPdfFromLines } from '../../shared/pdfUtils';
+import { downloadClinicalReportPdf } from '../../shared/pdfUtils';
 
 export default function ReportsPage() {
   const [actionMessage, setActionMessage] = useState('');
@@ -18,10 +18,12 @@ export default function ReportsPage() {
       `Vitals Records: ${vitalsHistory.length}`,
       `Lab Reports: ${data.labReports.length}`,
     ];
-    downloadPdfFromLines({
+    downloadClinicalReportPdf({
       fileName: `health-report-${Date.now()}.pdf`,
       title: 'MESYS Health Report',
       lines: payload,
+      patientName: data.patient?.name || 'Patient',
+      doctorName: 'MESYS Doctor',
     });
     setActionMessage('Report downloaded.');
     setTimeout(() => setActionMessage(''), 2200);
@@ -86,8 +88,8 @@ export default function ReportsPage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{record.diagnosis}</div>
-                <div style={{ fontSize: 11, color: 'var(--muted)' }}>{record.date}</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#153a72' }}>{record.diagnosis}</div>
+                <div style={{ fontSize: 12, color: '#2e4f7f', fontWeight: 700 }}>{record.date}</div>
               </div>
               <span className={`badge badge-${record.severity === 'mild' ? 'green' : 'amber'}`}>{record.severity}</span>
             </div>
@@ -107,7 +109,7 @@ export default function ReportsPage() {
           ].map(([name, count, color]) => (
             <div key={name} style={{ marginBottom: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                <span style={{ fontSize: 13, fontWeight: 500 }}>{name}</span>
+                <span style={{ fontSize: 14, fontWeight: 800, color: '#153a72' }}>{name}</span>
                 <span className={`badge badge-${color}`}>{count}x</span>
               </div>
               <div className="vitals-bar">
@@ -152,15 +154,12 @@ export default function ReportsPage() {
                 style={{
                   fontSize: 22,
                   fontWeight: 800,
-                  background: 'var(--g1)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
+                  color: '#153a72',
                 }}
               >
-                {item.val} <span style={{ fontSize: 11, WebkitTextFillColor: '#6b7f94' }}>{item.unit}</span>
+                {item.val} <span style={{ fontSize: 11, color: '#425e88', fontWeight: 700 }}>{item.unit}</span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{item.label}</div>
+              <div style={{ fontSize: 12, color: '#2f4f7f', marginTop: 4, fontWeight: 700 }}>{item.label}</div>
             </div>
           ))}
         </div>

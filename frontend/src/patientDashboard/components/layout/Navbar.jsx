@@ -4,9 +4,11 @@ import { usePatientData } from '../../../shared/usePatientData';
 
 
 const LANGUAGE_STORAGE_KEY = 'mesys_patient_language';
+const PATIENT_LOGIN_STORAGE_KEY = 'mesys_patient_login_profile_id';
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard' },
+  { id: 'clinical-monitor', label: 'ICD + ICU' },
   { id: 'pharmacies', label: 'Pharmacies' },
   { id: 'records', label: 'Records' },
   { id: 'vitals', label: 'Vitals' },
@@ -17,6 +19,7 @@ const TABS = [
 const TAB_TRANSLATIONS = {
   EN: {
     Dashboard: 'Dashboard',
+    'ICD + ICU': 'ICD + ICU',
     Pharmacies: 'Pharmacies',
     Records: 'Records',
     Vitals: 'Vitals',
@@ -26,6 +29,7 @@ const TAB_TRANSLATIONS = {
   },
   HI: {
     Dashboard: '????????',
+    'ICD + ICU': 'ICD + ICU',
     Pharmacies: '????????',
     Records: '?????????',
     Vitals: '???????',
@@ -36,10 +40,17 @@ const TAB_TRANSLATIONS = {
 };
 
 export default function Navbar({ active, setActive, onLogout }) {
-  const { data } = usePatientData();
+  const { data, updateData } = usePatientData();
   const [language, setLanguage] = useState('EN');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const patient = data.patient;
+  const patientProfiles = data.patientProfiles || [];
+  const activeProfile = patientProfiles.find((profile) => profile.id === data.activePatientProfileId) || null;
+  const loggedInProfileId = localStorage.getItem(PATIENT_LOGIN_STORAGE_KEY);
+  const visibleProfiles =
+    loggedInProfileId && activeProfile
+      ? patientProfiles.filter((profile) => profile.id === loggedInProfileId)
+      : patientProfiles;
   const initials = patient.name
     .split(' ')
     .filter(Boolean)
@@ -74,6 +85,14 @@ export default function Navbar({ active, setActive, onLogout }) {
   const [showMenu, setShowMenu] = useState(false);
   const toggleProfileMenu = () => setShowMenu((prev) => !prev);
   const copy = TAB_TRANSLATIONS[language] || TAB_TRANSLATIONS.EN;
+
+  const handleProfileSelect = (profileId) => {
+    updateData((current) => ({
+      ...current,
+      activePatientProfileId: profileId,
+    }));
+    setShowMenu(false);
+  };
 
   return (
     <nav className="nav patient-route-topbar">
@@ -112,6 +131,13 @@ export default function Navbar({ active, setActive, onLogout }) {
 
           {showMenu && (
             <div className="profile-dropdown">
+              {visibleProfiles.length ? (
+                visibleProfiles.map((profile) => (
+                  <button key={profile.id} type="button" onClick={() => handleProfileSelect(profile.id)}>
+                    {`Profile: ${profile.label}`}
+                  </button>
+                ))
+              ) : null}
               <button>Profile</button>
               <button>Settings</button>
               {onLogout && <button onClick={onLogout}>{copy.logout || 'Logout'}</button>}

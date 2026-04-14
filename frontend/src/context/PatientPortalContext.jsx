@@ -12,11 +12,35 @@ const daysFromNow = (days, hour, minute) => {
 };
 
 const initialPatientProfile = {
+  resourceType: 'Patient',
   name: 'Alex Johnson',
   age: 28,
   gender: 'Male',
   bloodGroup: 'O+',
   status: 'Stable Health Profile',
+  abhaId: 'ALEXJ001-ABHA-01',
+  allergies: {
+    drugAllergies: ['Penicillin'],
+    foodAllergies: ['Shellfish'],
+    severity: 'Moderate',
+  },
+  insurance: {
+    provider: 'Ayushman Bharat PM-JAY',
+    policyNumber: 'PMJAY-AX-21901',
+    coverageDetails: 'Outpatient consultation, diagnostics, and admitted emergency cover',
+    claimStatus: 'Pending',
+  },
+  consent: {
+    dataSharingConsentStatus: 'Granted',
+    shared_with: ['MESYS EHR Cloud', 'Primary Physician'],
+  },
+  fhir: {
+    resourceType: 'Patient',
+    identifier: [
+      { system: 'https://healthid.ndhm.gov.in', value: 'ALEXJ001-ABHA-01' },
+      { system: 'https://mesys.local/patient-id', value: 'MESYS-ALEX-001' },
+    ],
+  },
 };
 
 const initialMedicalRecords = [
@@ -25,27 +49,48 @@ const initialMedicalRecords = [
     date: '2026-03-20',
     symptoms: 'Mild fatigue and dizziness',
     diagnosis: 'Vitamin D deficiency',
+    icd10Code: 'E55.9',
     medicines: ['Vitamin D3 60K weekly', 'Hydration salts'],
     summary:
       'Patient had fatigue due to low vitamin D. Advised sunlight exposure, oral supplements, and repeat bloodwork after 6 weeks.',
+    admissionDetails: {
+      admitted: false,
+      wardType: 'OPD',
+      icuRequired: false,
+      dischargeSummaryReference: 'DS-OUT-20260320',
+    },
   },
   {
     id: 'rec-2',
     date: '2026-02-11',
     symptoms: 'Persistent dry cough and throat irritation',
     diagnosis: 'Seasonal allergic bronchitis',
+    icd10Code: 'J45.909',
     medicines: ['Levocetirizine', 'Steam inhalation', 'Cough syrup at night'],
     summary:
       'Likely seasonal allergy flare-up. Recommended anti-allergic course, warm fluids, and follow-up if no improvement in 5 days.',
+    admissionDetails: {
+      admitted: false,
+      wardType: 'OPD',
+      icuRequired: false,
+      dischargeSummaryReference: 'DS-OUT-20260211',
+    },
   },
   {
     id: 'rec-3',
     date: '2025-12-03',
     symptoms: 'Upper abdominal bloating after meals',
     diagnosis: 'Acid reflux / gastritis',
+    icd10Code: 'K21.9',
     medicines: ['Pantoprazole 40 mg', 'Probiotic'],
     summary:
       'Gastritis management plan initiated with diet adjustments and antacid therapy. Avoid spicy and oily foods for 3 weeks.',
+    admissionDetails: {
+      admitted: false,
+      wardType: 'OPD',
+      icuRequired: false,
+      dischargeSummaryReference: 'DS-OUT-20251203',
+    },
   },
 ];
 
@@ -128,6 +173,27 @@ const initialLabReports = [
   },
 ];
 
+const initialImagingReports = [
+  {
+    id: 'img-1',
+    imagingType: 'X-ray Chest',
+    reportUrl: '/rural-mvp.html',
+    date: '2026-03-06',
+  },
+  {
+    id: 'img-2',
+    imagingType: 'MRI Brain',
+    reportUrl: '/rural-mvp.html',
+    date: '2026-02-14',
+  },
+  {
+    id: 'img-3',
+    imagingType: 'CT Scan Sinus',
+    reportUrl: '/rural-mvp.html',
+    date: '2026-01-12',
+  },
+];
+
 const isNormal = {
   bmi: (value) => {
     if (value < 18.5) return 'Low';
@@ -181,23 +247,225 @@ const loadScript = (src) =>
     document.head.appendChild(script);
   });
 
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const splitReportLine = (line) => {
+  const text = String(line ?? '');
+  const index = text.indexOf(':');
+  if (index === -1) return { label: 'Details', value: text.trim() };
+  return {
+    label: text.slice(0, index).trim() || 'Details',
+    value: text.slice(index + 1).trim() || '-',
+  };
+};
+
+const loadImageDataUrl = (src) =>
+  new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth || image.width;
+        canvas.height = image.naturalHeight || image.height;
+        const context = canvas.getContext('2d');
+        if (!context) {
+          resolve(null);
+          return;
+        }
+        context.drawImage(image, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(null);
+      }
+    };
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+
 const printFallback = (title, contentLines) => {
   const preview = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
   if (!preview) return;
 
+  const normalizedTitle = String(title || 'Medical Report')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const rows = contentLines.map(splitReportLine);
+  const patientName = rows.find((row) => row.label.toLowerCase() === 'patient')?.value || 'Patient';
+  const reportDate = rows.find((row) => row.label.toLowerCase() === 'date')?.value || new Date().toLocaleDateString('en-IN');
+  const detailRows = rows.filter((row) => !['patient', 'date'].includes(row.label.toLowerCase()));
+
   preview.document.write(`
     <html>
       <head>
-        <title>${title}</title>
+        <title>${escapeHtml(normalizedTitle)}</title>
         <style>
-          body { font-family: Arial, sans-serif; padding: 24px; line-height: 1.5; }
-          h1 { font-size: 20px; margin-bottom: 18px; }
-          p { margin: 8px 0; }
+          @page { size: A4; margin: 14mm; }
+          body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f2f6fd;
+            color: #1b2d4a;
+          }
+          .report-sheet {
+            width: 100%;
+            max-width: 820px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #dbe5f4;
+            border-radius: 12px;
+            overflow: hidden;
+          }
+          .report-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 18px;
+            background: linear-gradient(90deg, #1a4f9f 0%, #2b76cf 100%);
+            color: #fff;
+          }
+          .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+          .brand img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.12);
+            padding: 4px;
+          }
+          .brand h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+          }
+          .brand p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            opacity: 0.9;
+          }
+          .meta {
+            text-align: right;
+            font-size: 12px;
+            line-height: 1.45;
+          }
+          .meta strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 2px;
+          }
+          .content {
+            padding: 18px;
+          }
+          .summary {
+            border: 1px solid #dce6f4;
+            background: #f7faff;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 14px;
+            font-size: 13px;
+          }
+          .summary-item b {
+            color: #1f4f94;
+          }
+          .title {
+            margin: 0 0 12px;
+            font-size: 20px;
+            color: #1a3f7e;
+            letter-spacing: 0.2px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #dbe5f4;
+            border-radius: 10px;
+            overflow: hidden;
+          }
+          th {
+            text-align: left;
+            background: #eef4ff;
+            color: #1f4f94;
+            font-size: 12px;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            padding: 10px 12px;
+          }
+          td {
+            padding: 10px 12px;
+            font-size: 14px;
+            border-top: 1px solid #e5edf9;
+            vertical-align: top;
+          }
+          .footer {
+            margin-top: 16px;
+            border-top: 1px dashed #cfdcf0;
+            padding-top: 10px;
+            text-align: center;
+            font-size: 11px;
+            color: #6d7f9f;
+          }
+          @media print {
+            body { background: #fff; }
+            .report-sheet { border: 0; border-radius: 0; }
+          }
         </style>
       </head>
       <body>
-        <h1>${title}</h1>
-        ${contentLines.map((line) => `<p>${line}</p>`).join('')}
+        <section class="report-sheet">
+          <header class="report-head">
+            <div class="brand">
+              <img src="/logo.png" alt="MESYS" />
+              <div>
+                <h1>MESYS Healthcare</h1>
+                <p>District Health Center, Rural Zone</p>
+              </div>
+            </div>
+            <div class="meta">
+              <strong>Medical Report</strong>
+              <div>Date: ${escapeHtml(reportDate)}</div>
+              <div>Generated: ${escapeHtml(new Date().toLocaleString('en-IN'))}</div>
+            </div>
+          </header>
+          <div class="content">
+            <h2 class="title">${escapeHtml(normalizedTitle)}</h2>
+            <div class="summary">
+              <div class="summary-item"><b>Patient:</b> ${escapeHtml(patientName)}</div>
+              <div class="summary-item"><b>Reference:</b> MR-${Date.now().toString().slice(-6)}</div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 34%">Field</th>
+                  <th>Clinical Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${detailRows.map((row) => `
+                  <tr>
+                    <td><b>${escapeHtml(row.label)}</b></td>
+                    <td>${escapeHtml(row.value)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="footer">
+              This is a digitally generated hospital report and does not require manual signature.
+            </div>
+          </div>
+        </section>
       </body>
     </html>
   `);
@@ -214,22 +482,83 @@ const makeReportDownload = async (name, contentLines) => {
 
     if (window.jspdf?.jsPDF) {
       const doc = new window.jspdf.jsPDF();
-      let currentY = 14;
-      doc.setFontSize(14);
-      doc.text(name.replace(/-/g, ' ').toUpperCase(), 14, currentY);
-      doc.setFontSize(11);
-      currentY += 10;
+      const rows = contentLines.map(splitReportLine);
+      const patientName = rows.find((row) => row.label.toLowerCase() === 'patient')?.value || 'Patient';
+      const reportDate = rows.find((row) => row.label.toLowerCase() === 'date')?.value || new Date().toLocaleDateString('en-IN');
+      const detailRows = rows.filter((row) => !['patient', 'date'].includes(row.label.toLowerCase()));
+      const logoData = await loadImageDataUrl('/logo.png');
 
-      contentLines.forEach((line) => {
-        const split = doc.splitTextToSize(line, 180);
-        doc.text(split, 14, currentY);
-        currentY += split.length * 6;
+      doc.setFillColor(26, 79, 159);
+      doc.rect(10, 10, 190, 22, 'F');
+      if (logoData) {
+        doc.addImage(logoData, 'PNG', 14, 13, 13, 13);
+      }
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('MESYS Healthcare', 31, 19);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text('District Health Center, Rural Zone', 31, 25);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(`Date: ${reportDate}`, 188, 19, { align: 'right' });
+      doc.text('Medical Report', 188, 25, { align: 'right' });
 
-        if (currentY > 275) {
+      doc.setTextColor(26, 63, 126);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(15);
+      doc.text(name.replace(/[-_]+/g, ' ').toUpperCase(), 14, 42);
+
+      doc.setDrawColor(220, 230, 245);
+      doc.setFillColor(247, 250, 255);
+      doc.roundedRect(14, 46, 182, 14, 2, 2, 'FD');
+      doc.setTextColor(31, 79, 148);
+      doc.setFontSize(10);
+      doc.text(`Patient: ${patientName}`, 18, 55);
+      doc.text(`Ref: MR-${Date.now().toString().slice(-6)}`, 188, 55, { align: 'right' });
+
+      doc.setFillColor(238, 244, 255);
+      doc.rect(14, 64, 182, 10, 'F');
+      doc.setTextColor(31, 79, 148);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('FIELD', 18, 70.5);
+      doc.text('CLINICAL DETAILS', 74, 70.5);
+
+      let currentY = 74;
+      doc.setTextColor(24, 39, 66);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+
+      detailRows.forEach((row) => {
+        const label = `${row.label}:`;
+        const valueLines = doc.splitTextToSize(row.value || '-', 118);
+        const rowHeight = Math.max(8, valueLines.length * 5 + 3);
+
+        if (currentY + rowHeight > 270) {
           doc.addPage();
-          currentY = 16;
+          currentY = 20;
         }
+
+        doc.setDrawColor(229, 236, 247);
+        doc.rect(14, currentY, 182, rowHeight);
+        doc.setFont('helvetica', 'bold');
+        doc.text(label, 18, currentY + 5.8);
+        doc.setFont('helvetica', 'normal');
+        doc.text(valueLines, 74, currentY + 5.8);
+        currentY += rowHeight;
       });
+
+      doc.setTextColor(109, 127, 159);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text(
+        'This is a digitally generated hospital report and does not require manual signature.',
+        105,
+        286,
+        { align: 'center' },
+      );
 
       doc.save(`${name}.pdf`);
       return;
@@ -249,6 +578,7 @@ export function PatientPortalProvider({ children }) {
   const [doctors] = useState(initialDoctors);
   const [oldPrescriptions, setOldPrescriptions] = useState(initialPrescriptions);
   const [labReports, setLabReports] = useState(initialLabReports);
+  const [imagingReports] = useState(initialImagingReports);
 
   const latestVitals = vitalsHistory.at(-1) ?? null;
 
@@ -403,6 +733,7 @@ export function PatientPortalProvider({ children }) {
     latestVitalStatuses,
     oldPrescriptions,
     labReports,
+    imagingReports,
     doctors,
     appointments,
     upcomingAppointments,

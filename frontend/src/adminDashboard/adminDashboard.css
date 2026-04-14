@@ -130,6 +130,29 @@
   gap: 10px;
 }
 
+.admin-network {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.admin-network.is-online {
+  background: #e7f6ef;
+  color: #0a7a4a;
+  border-color: #b7e5ce;
+}
+
+.admin-network.is-offline {
+  background: #fff2f2;
+  color: #b63535;
+  border-color: #f7c8c8;
+}
+
 .admin-icon-btn {
   width: 38px;
   height: 38px;
@@ -178,6 +201,10 @@
   cursor: pointer;
 }
 
+.admin-chip-btn {
+  border-radius: 999px;
+}
+
 .admin-chip-icon {
   width: 15px;
   height: 15px;
@@ -196,13 +223,59 @@
 .admin-user__avatar {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   font-size: 12px;
   font-weight: 800;
+}
+
+.admin-user__avatar--button {
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.admin-user__avatar--button:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.admin-profile-wrapper {
+  position: relative;
+}
+
+.admin-profile-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  min-width: 160px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(11, 42, 104, 0.18);
+  border: 1px solid rgba(199, 214, 234, 0.82);
+  display: grid;
+  gap: 4px;
+  z-index: 220;
+}
+
+.admin-profile-dropdown button {
+  border: 0;
+  background: transparent;
+  color: #173a79;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.admin-profile-dropdown button:hover {
+  background: #f2f7ff;
 }
 
 .admin-user strong {
@@ -711,9 +784,9 @@
     flex-wrap: wrap;
   }
 
-  .admin-user {
-    flex: 1;
-    min-width: 190px;
+  .admin-network span,
+  .admin-chip-btn span {
+    display: none;
   }
 
   .admin-summary-grid,
@@ -736,5 +809,4 @@
     height: 220px;
   }
 }
-
 

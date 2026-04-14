@@ -1,0 +1,285 @@
+.doctor-live-consult-card {
+  padding: 22px;
+}
+
+.doctor-live-consult-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.doctor-live-consult-head h3 {
+  margin: 0;
+}
+
+.doctor-live-consult-head p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.doctor-live-consult-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.doctor-live-consult-head__actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doctor-live-consult-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  border: 1px solid rgba(47, 116, 210, 0.18);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.doctor-live-consult-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.9fr);
+  gap: 18px;
+}
+
+.doctor-live-chat-panel,
+.doctor-live-ai-panel {
+  border: 1px solid rgba(199, 214, 234, 0.72);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fbfdff 0%, #f4f8fe 100%);
+}
+
+.doctor-live-chat-panel {
+  padding: 16px;
+}
+
+.doctor-live-chat-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.doctor-live-chat-panel__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--blue-dark);
+}
+
+.doctor-live-chat-panel__meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.doctor-live-chat-history {
+  min-height: 280px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: grid;
+  gap: 12px;
+}
+
+.doctor-live-chat-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.doctor-live-chat-row--doctor {
+  flex-direction: row-reverse;
+}
+
+.doctor-live-chat-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(47, 116, 210, 0.1);
+  color: var(--blue-dark);
+  flex-shrink: 0;
+}
+
+.doctor-live-chat-bubble {
+  max-width: min(100%, 84%);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(199, 214, 234, 0.72);
+  box-shadow: 0 8px 22px rgba(16, 60, 127, 0.05);
+}
+
+.doctor-live-chat-row--doctor .doctor-live-chat-bubble {
+  background: linear-gradient(135deg, rgba(47, 116, 210, 0.1), rgba(30, 135, 207, 0.12));
+}
+
+.doctor-live-chat-bubble p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+
+.doctor-live-chat-bubble span {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.doctor-live-compose-stack {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.doctor-live-compose-card {
+  border: 1px solid rgba(199, 214, 234, 0.72);
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 14px;
+}
+
+.doctor-live-compose-card label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blue-dark);
+}
+
+.doctor-live-compose-card textarea {
+  width: 100%;
+  min-height: 88px;
+  border: 1px solid rgba(199, 214, 234, 0.95);
+  border-radius: 14px;
+  padding: 12px 14px;
+  outline: none;
+  resize: vertical;
+  font: inherit;
+  color: var(--color-text-primary);
+  background: #fbfdff;
+}
+
+.doctor-live-compose-card textarea:focus {
+  border-color: rgba(47, 116, 210, 0.5);
+  box-shadow: 0 0 0 3px rgba(47, 116, 210, 0.08);
+}
+
+.doctor-live-compose-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.doctor-live-compose-actions span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.doctor-live-compose-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doctor-live-ai-panel {
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.doctor-live-ai-panel__badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(127, 119, 221, 0.1);
+  border: 1px solid rgba(127, 119, 221, 0.18);
+  color: #4c42b7;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.doctor-live-ai-block {
+  border: 1px solid rgba(199, 214, 234, 0.72);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 14px;
+}
+
+.doctor-live-ai-block span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
+.doctor-live-ai-block strong,
+.doctor-live-ai-block p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--blue-dark);
+}
+
+.doctor-live-ai-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+.doctor-live-ai-list li {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .doctor-live-consult-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .doctor-live-consult-card {
+    padding: 16px;
+  }
+
+  .doctor-live-consult-head,
+  .doctor-live-compose-actions,
+  .doctor-live-chat-panel__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .doctor-live-chat-bubble {
+    max-width: 100%;
+  }
+}

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import MesysLogo from '../components/common/MesysLogo';
 import { usePatientData } from '../../shared/usePatientData';
-import { downloadPdfFromLines, toPdfFileName } from '../../shared/pdfUtils';
+import { downloadClinicalReportPdf, toPdfFileName } from '../../shared/pdfUtils';
 
 function formatSharePayload(patientName, item, linkedRecord) {
   const diagnosis = linkedRecord?.diagnosis || item?.notes || 'Follow-up consultation';
@@ -29,6 +29,7 @@ export default function RecordsPage() {
   const [sub, setSub] = useState('history');
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [labReportName, setLabReportName] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [diagnosisPreview, setDiagnosisPreview] = useState(null);
   const [prescriptionPreview, setPrescriptionPreview] = useState(null);
@@ -94,12 +95,13 @@ export default function RecordsPage() {
         const fileUrl = URL.createObjectURL(file);
 
         updateData((current) => {
+          const customReportName = type === 'lab' ? labReportName.trim() : '';
           return {
             ...current,
             labReports: [
               {
                 id: Date.now(),
-                name: file.name.split('.')[0],
+                name: customReportName || file.name.split('.')[0],
                 date: formattedDate,
                 file: file.name,
                 fileUrl,
@@ -111,6 +113,9 @@ export default function RecordsPage() {
         });
 
         setTimeout(() => {
+          if (type === 'lab') {
+            setLabReportName('');
+          }
           setUploading(false);
           setUploadProgress(0);
         }, 500);
@@ -193,14 +198,17 @@ export default function RecordsPage() {
 
   const downloadFile = (name, url) => {
     if (!url) {
-      downloadPdfFromLines({
+      downloadClinicalReportPdf({
         fileName: toPdfFileName(name, `medical-file-${Date.now()}`),
-        title: 'Medical File',
+        title: 'Medical File Report',
         lines: [
           `File: ${name || 'Medical Document'}`,
           `Patient: ${data.patient?.name || 'Patient'}`,
+          `Doctor: MESYS Doctor`,
           `Generated: ${new Date().toLocaleString('en-IN')}`,
         ],
+        patientName: data.patient?.name || 'Patient',
+        doctorName: 'MESYS Doctor',
       });
       showMessage('PDF download started.');
       return;
@@ -229,10 +237,13 @@ export default function RecordsPage() {
       `Symptoms: ${record.symptoms}`,
       `Medicines: ${record.medicines}`,
     ];
-    downloadPdfFromLines({
+    downloadClinicalReportPdf({
       fileName: `diagnosis-${record.id}.pdf`,
       title: 'Diagnosis Report',
       lines: payload,
+      patientName: data.patient?.name || 'Patient',
+      doctorName: `Dr. ${record.doctor || 'MESYS Doctor'}`,
+      reportDate: record.date,
     });
     showMessage('Diagnosis report downloaded.');
   };
@@ -287,10 +298,13 @@ export default function RecordsPage() {
       `Warning Signs: ${summary.warningSigns}`,
     ];
 
-    downloadPdfFromLines({
+    downloadClinicalReportPdf({
       fileName: `discharge-summary-${summary.id}.pdf`,
       title: 'Discharge Summary',
       lines: payload,
+      patientName: data.patient?.name || 'Patient',
+      doctorName: `Dr. ${summary.doctor || 'MESYS Doctor'}`,
+      reportDate: summary.dischargeDate,
     });
     showMessage('Discharge summary downloaded.');
   };
@@ -440,6 +454,20 @@ export default function RecordsPage() {
               <h3 className="upload-title">Upload Lab Report</h3>
               <p className="upload-subtitle">Blood Test, X-Ray, MRI, CT Scan, Ultrasound - all formats welcome</p>
               <p className="upload-hint">Click to browse or drag & drop - PDF, JPG, PNG, DICOM - Max 50MB</p>
+
+              <div className="upload-name-field" onClick={(event) => event.stopPropagation()}>
+                <label className="upload-name-label" htmlFor="lab-report-name">
+                  Report Name
+                </label>
+                <input
+                  id="lab-report-name"
+                  type="text"
+                  className="upload-name-input"
+                  placeholder="Enter custom report name"
+                  value={labReportName}
+                  onChange={(event) => setLabReportName(event.target.value)}
+                />
+              </div>
 
               {uploading && (
                 <div className="progress-bar-modern">

@@ -3,6 +3,7 @@ import { getHealthData, subscribeHealthData, updateHealthData } from '../shared/
 import AppointmentsBoard from './components/AppointmentsBoard';
 import DashboardPrescriptionPanel from './components/DashboardPrescriptionPanel';
 import DoctorActionPanel from './components/DoctorActionPanel';
+import IcuPatientMonitoringSection from './components/IcuPatientMonitoringSection';
 import DoctorTopNavbar from './components/DoctorTopNavbar';
 import PatientCaseViewModular from './components/PatientCaseViewModular';
 import VideoConsultationModal from './components/VideoConsultationModal';
@@ -16,6 +17,7 @@ import {
 } from './data/doctorMockData';
 import { buildAiDoctorInsights, fetchPatientCaseData, generatePrescriptionPdf } from './services/doctorApi';
 import { createPrescriptionRequest } from '../shared/pharmacyService';
+import { buildDoctorDiagnosisSync, mergePatientClinicalDecision } from '../services/patientSymptomIcuApi';
 import './doctorDashboard.css';
 
 function formatDateForPatient(date) {
@@ -193,6 +195,16 @@ export default function DoctorDashboardApp({ onLogout }) {
           ...current.prescriptions,
         ];
       }
+      next.patientClinicalDecision = mergePatientClinicalDecision(
+        current.patientClinicalDecision,
+        buildDoctorDiagnosisSync({
+          diagnosis: form.diagnosis || 'Doctor review completed',
+          icdCode: form.icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          severity: patientCase.chatbotSummary?.severity || 'Moderate',
+          doctorName: DOCTOR_PROFILE.name,
+          notes: form.notes || form.lifestyle || '',
+        }),
+      );
       if (form.suggestedTests) {
         next.labReports = [
           {
@@ -260,6 +272,16 @@ export default function DoctorDashboardApp({ onLogout }) {
         },
         ...current.prescriptions,
       ];
+      next.patientClinicalDecision = mergePatientClinicalDecision(
+        current.patientClinicalDecision,
+        buildDoctorDiagnosisSync({
+          diagnosis: form.diagnosis,
+          icdCode: form.icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          severity: patientCase.chatbotSummary?.severity || 'Moderate',
+          doctorName: DOCTOR_PROFILE.name,
+          notes: form.notes || '',
+        }),
+      );
 
       return next;
     });
@@ -315,6 +337,16 @@ export default function DoctorDashboardApp({ onLogout }) {
         },
         ...current.prescriptions,
       ];
+      next.patientClinicalDecision = mergePatientClinicalDecision(
+        current.patientClinicalDecision,
+        buildDoctorDiagnosisSync({
+          diagnosis: form.diagnosis,
+          icdCode: form.icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          severity,
+          doctorName: DOCTOR_PROFILE.name,
+          notes: form.notes || form.lifestyle || '',
+        }),
+      );
 
       if (form.suggestedTests) {
         next.labReports = [
@@ -411,6 +443,16 @@ export default function DoctorDashboardApp({ onLogout }) {
         },
         ...current.prescriptions,
       ];
+      next.patientClinicalDecision = mergePatientClinicalDecision(
+        current.patientClinicalDecision,
+        buildDoctorDiagnosisSync({
+          diagnosis: form.diagnosis,
+          icdCode: form.icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          severity: videoPatient.chatbotSeverity || 'Moderate',
+          doctorName: DOCTOR_PROFILE.name,
+          notes: form.notes || '',
+        }),
+      );
 
       return next;
     });
@@ -541,6 +583,8 @@ export default function DoctorDashboardApp({ onLogout }) {
           {activeMenu === 'prescriptions' ? <section className="card"><div className="doctor-page-head compact"><div><h2>Prescription Tracking</h2><p>Track generated and sent prescriptions.</p></div></div>{patientCase ? (patientCase.records?.length ? <div className="doctor-prescription-grid">{patientCase.records.map((r) => <article key={r.id} className="doctor-prescription-card"><div className="doctor-prescription-head"><div><div className="name">{patientCase.name}</div><div className="meta">Date: {r.date}</div></div><span className="badge badge-green">Sent</span></div><div className="doctor-prescription-body">{r.diagnosis} · {r.medicines?.join(', ') || 'No medicines'}</div><div className="doctor-prescription-actions"><button className="btn btn-secondary" onClick={() => notify(`Preview: ${r.diagnosis}`)}>Preview</button></div></article>)}</div> : <div className="empty-state"><div className="empty-text">No prescriptions for this patient yet.</div></div>) : <div className="empty-state"><div className="empty-text">Open a patient case to view prescriptions.</div></div>}</section> : null}
 
           {activeMenu === 'reports' ? <section className="card"><div className="doctor-page-head compact"><div><h2>Lab Reports</h2><p>Preview and download uploaded reports.</p></div></div>{patientCase ? (patientCase.labs?.length ? <div className="doctor-table-wrap"><table className="doctor-patient-table"><thead><tr><th>Report</th><th>Date</th><th>File</th><th>Actions</th></tr></thead><tbody>{patientCase.labs.map((l) => <tr key={l.id}><td>{l.name}</td><td>{l.date}</td><td>{l.file}</td><td className="doctor-actions-cell"><button className="btn btn-secondary" onClick={() => notify(`Preview: ${l.name}`)}>Preview</button><a className="btn btn-view" href={l.fileUrl || '#'} download={l.file}>Download</a></td></tr>)}</tbody></table></div> : <div className="empty-state"><div className="empty-text">No lab reports for this patient.</div></div>) : <div className="empty-state"><div className="empty-text">Open a patient case to view lab reports.</div></div>}</section> : null}
+
+          {activeMenu === 'icu-monitoring' ? <IcuPatientMonitoringSection /> : null}
 
           {showVideoConsult && videoPatient ? (
             <VideoConsultationModal

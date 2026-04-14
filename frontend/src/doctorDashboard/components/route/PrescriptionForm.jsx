@@ -11,6 +11,16 @@ const MEDICINE_SUGGESTIONS = [
 ];
 const FREQUENCY_OPTIONS = ['Once a day', 'Twice a day', 'Thrice a day'];
 const DRAFT_STORAGE_KEY = 'mesys_doctor_route_prescription_draft_v1';
+const INITIAL_VITALS = {
+  bp: '120/80',
+  pulse: '72',
+  temp: '98.6',
+  weight: '70',
+  spo2: '98',
+  rr: '18',
+  height: '170',
+  bmi: '24.2',
+};
 
 function hydrateMedicines(initialValues) {
   const list = Array.isArray(initialValues?.medicines) ? initialValues.medicines : [];
@@ -27,14 +37,24 @@ function hydrateMedicines(initialValues) {
 export default function PrescriptionForm({ initialValues, onGenerate, onSave, onSaveDraft }) {
   const [diagnosis, setDiagnosis] = useState(initialValues?.diagnosis || '');
   const [notes, setNotes] = useState(initialValues?.notes || '');
+  const [icdCode, setIcdCode] = useState(initialValues?.icdCode || 'A09');
+  const [followUpDate, setFollowUpDate] = useState(initialValues?.followUpDate || '');
   const [medicineName, setMedicineName] = useState(initialValues?.medicineName || '');
   const [dosage, setDosage] = useState(initialValues?.dosage || '');
   const [frequency, setFrequency] = useState(initialValues?.frequency || FREQUENCY_OPTIONS[0]);
   const [duration, setDuration] = useState(initialValues?.duration || '');
   const [instructions, setInstructions] = useState(initialValues?.instructions || '');
   const [medicines, setMedicines] = useState(() => hydrateMedicines(initialValues));
+  const [vitals, setVitals] = useState(() => ({
+    ...INITIAL_VITALS,
+    ...(initialValues?.vitals || {}),
+  }));
   const [recommendedTests, setRecommendedTests] = useState(initialValues?.recommendedTests || []);
   const [statusText, setStatusText] = useState('');
+
+  const updateVital = (key, value) => {
+    setVitals((prev) => ({ ...prev, [key]: value }));
+  };
 
   const addMedicine = () => {
     const normalizedName = medicineName.trim();
@@ -106,7 +126,58 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
       notes: notes.trim(),
       medicines: medicineList,
       recommendedTests,
+      icdCode: icdCode.trim(),
+      followUpDate: followUpDate || '',
+      vitals,
     };
+  };
+
+  const handleAutoFill = () => {
+    const followUp = new Date();
+    followUp.setDate(followUp.getDate() + 7);
+    const followUpIso = followUp.toISOString().slice(0, 10);
+
+    setDiagnosis('Acute Viral Fever with mild dehydration');
+    setNotes('Hydration, rest, ORS and warning signs explained. Follow-up in one week.');
+    setIcdCode('A09');
+    setFollowUpDate(followUpIso);
+    setVitals({
+      bp: '120/80',
+      pulse: '72',
+      temp: '98.6',
+      weight: '70',
+      spo2: '98',
+      rr: '18',
+      height: '170',
+      bmi: '24.2',
+    });
+    setRecommendedTests(['CBC', 'Lipid Profile']);
+
+    setMedicineName('Paracetamol 500mg');
+    setDosage('500mg');
+    setFrequency('Twice a day');
+    setDuration('5 days');
+    setInstructions('After food');
+
+    setMedicines([
+      {
+        id: `med-autofill-${Date.now()}`,
+        name: 'ORS Sachet',
+        dosage: '1 sachet',
+        frequency: 'Thrice a day',
+        duration: '3 days',
+        instructions: 'Mix in clean water and sip slowly',
+      },
+      {
+        id: `med-autofill-${Date.now() + 1}`,
+        name: 'Pantoprazole 40mg',
+        dosage: '40mg',
+        frequency: 'Once a day',
+        duration: '5 days',
+        instructions: 'Before breakfast',
+      },
+    ]);
+    setStatusText('Dummy data auto-filled successfully.');
   };
 
   const handleGenerate = async () => {
@@ -136,6 +207,11 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
     setStatusText('Draft saved successfully.');
   };
 
+  const handleSavePng = () => {
+    handleSaveDraft();
+    setStatusText('Saved as draft for PNG export.');
+  };
+
   const handleSave = () => {
     const payload = buildPayload();
     if (!payload.diagnosis) {
@@ -150,18 +226,68 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
     setStatusText('Prescription saved and sent.');
   };
 
+  const previewRows = (() => {
+    const rows = medicines.map((item) => ({
+      id: item.id,
+      name: item.name,
+      frequency: item.frequency,
+      duration: item.duration,
+      instructions: item.instructions,
+    }));
+    if (medicineName.trim()) {
+      rows.unshift({
+        id: 'draft-row',
+        name: medicineName.trim(),
+        frequency: frequency.trim(),
+        duration: duration.trim(),
+        instructions: instructions.trim(),
+      });
+    }
+    return rows;
+  })();
+
   return (
-    <form className="doctor-form" onSubmit={(event) => event.preventDefault()}>
+    <form className="doctor-form doctor-rx-writer" onSubmit={(event) => event.preventDefault()}>
+      <div className="doctor-rx-head">
+        <button type="button" className="btn btn-primary doctor-rx-autofill" onClick={handleAutoFill}>
+          Auto-Fill with Gemini AI
+        </button>
+      </div>
+
+      <div className="doctor-rx-vitals">
+        <div className="doctor-rx-vitals__title">Patient Vitals</div>
+        <div className="doctor-rx-vitals__grid">
+          <label className="doctor-rx-vital"><span>BP</span><input value={vitals.bp} onChange={(event) => updateVital('bp', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>Pulse</span><input value={vitals.pulse} onChange={(event) => updateVital('pulse', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>Temp</span><input value={vitals.temp} onChange={(event) => updateVital('temp', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>Weight</span><input value={vitals.weight} onChange={(event) => updateVital('weight', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>SPO2</span><input value={vitals.spo2} onChange={(event) => updateVital('spo2', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>RR</span><input value={vitals.rr} onChange={(event) => updateVital('rr', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>Height</span><input value={vitals.height} onChange={(event) => updateVital('height', event.target.value)} /></label>
+          <label className="doctor-rx-vital"><span>BMI</span><input value={vitals.bmi} onChange={(event) => updateVital('bmi', event.target.value)} /></label>
+        </div>
+      </div>
+
       <div className="doctor-form-grid">
         <div className="doctor-form-col">
-          <div className="doctor-form__group">
-            <label>Diagnosis</label>
-            <textarea
-              rows="3"
-              value={diagnosis}
-              onChange={(event) => setDiagnosis(event.target.value)}
-              placeholder="Enter diagnosis"
-            />
+          <div className="doctor-form__split">
+            <div className="doctor-form__group">
+              <label>Diagnosis</label>
+              <textarea
+                rows="3"
+                value={diagnosis}
+                onChange={(event) => setDiagnosis(event.target.value)}
+                placeholder="Enter diagnosis"
+              />
+            </div>
+            <div className="doctor-form__group doctor-icd-field">
+              <label>ICD Code</label>
+              <input
+                value={icdCode}
+                onChange={(event) => setIcdCode(event.target.value)}
+                placeholder="A09"
+              />
+            </div>
           </div>
           <div className="doctor-form__group">
             <label>Notes & Instructions</label>
@@ -175,6 +301,12 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
         </div>
 
         <div className="doctor-form-col">
+          <div className="doctor-inline-head">
+            <label>Medications</label>
+            <button type="button" className="doctor-inline-link" onClick={addMedicine}>
+              + Add Drug
+            </button>
+          </div>
           <div className="doctor-form__group">
             <label>Medicine Name</label>
             <input
@@ -256,6 +388,45 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
         </div>
       </div>
 
+      <div className="doctor-rx-table-card">
+        <div className="doctor-rx-table-head">
+          <div>Drug Name</div>
+          <div>Freq</div>
+          <div>Days</div>
+          <div>Instructions</div>
+        </div>
+        <div className="doctor-rx-table-body">
+          {previewRows.length ? (
+            previewRows.map((item) => (
+              <div key={item.id} className="doctor-rx-table-row">
+                <div>{item.name || 'Drug Name'}</div>
+                <div>{item.frequency || '1-0-1'}</div>
+                <div>{item.duration || '5'}</div>
+                <div>{item.instructions || 'After food'}</div>
+              </div>
+            ))
+          ) : (
+            <div className="doctor-rx-table-row doctor-rx-table-row--empty">
+              <div>Drug Name</div>
+              <div>1-0-1</div>
+              <div>5</div>
+              <div>After food</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="doctor-rx-followup">
+        <div className="doctor-form__group">
+          <label>Next Follow-up Visit</label>
+          <input
+            type="date"
+            value={followUpDate}
+            onChange={(event) => setFollowUpDate(event.target.value)}
+          />
+        </div>
+      </div>
+
       <div className="doctor-form__group doctor-tests-section">
         <label>Recommended Lab Tests</label>
         <div className="doctor-tests-grid">
@@ -275,11 +446,11 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
       {statusText ? <div className="doctor-form-status">{statusText}</div> : null}
 
       <div className="doctor-form__actions doctor-action-bar">
-        <button type="button" className="btn btn-outline" onClick={handleGenerate}>
-          Generate PDF
+        <button type="button" className="btn btn-outline" onClick={handleSavePng}>
+          Save PNG
         </button>
-        <button type="button" className="btn btn-secondary" onClick={handleSaveDraft}>
-          Save Draft
+        <button type="button" className="btn btn-secondary" onClick={handleGenerate}>
+          Download PDF
         </button>
         <button type="button" className="btn btn-primary" onClick={handleSave}>
           Save & Send

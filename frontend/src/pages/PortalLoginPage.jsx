@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { updateHealthData } from '../shared/healthStore';
 import './PortalLoginPage.css';
 
 const roles = [
@@ -7,39 +8,64 @@ const roles = [
   { key: 'doctor', label: 'Doctor Login', tabLabel: 'Doctor', route: '/doctor' },
   { key: 'admin', label: 'Admin Login', tabLabel: 'Admin', route: '/admin' },
   { key: 'pharmacist', label: 'Pharmacist Login', tabLabel: 'Pharmacy', route: '/pharmacy' },
-  { key: 'ambulance', label: 'Ambulance Login', tabLabel: 'Ambulance', route: '/patient' },
+  { key: 'ambulance', label: 'Ambulance Login', tabLabel: 'Ambulance', route: '/ambulance' },
 ];
 
 const featureData = [
   {
     id: "patient",
     title: "Patient Module",
-    icon: "🏥",
+    icon: "PM",
     items: ["Multilingual interface", "Mobile/Aadhaar registration", "Voice + text symptom input"],
     impact: { title: "Accessibility Index", value: "100%", type: "progress" }
   },
   {
     id: "triage",
     title: "Smart Triage",
-    icon: "🤖",
+    icon: "ST",
     items: ["AI-based symptom analysis", "Auto doctor assignment", "Priority queue for emergency"],
     impact: { title: "Wait Time Reduced By", value: "40%", type: "counter" }
   },
   {
     id: "doctor",
     title: "Doctor Dashboard",
-    icon: "👨‍⚕️",
+    icon: "DD",
     items: ["Assigned patients list", "Video/chat consultation", "AI-generated prescription"],
     impact: { title: "System Workflow", value: "Live", type: "pulse" }
   },
   {
     id: "ehr",
     title: "EHR System",
-    icon: "📂",
+    icon: "EHR",
     items: ["Centralized records", "Demographics + history", "Lab + imaging data"],
     impact: { title: "Data Synchronization", value: "100%", type: "progress" }
   }
 ];
+
+const timelineFlowData = [
+  { id: 'patient', icon: 'P', label: 'Patient', detail: 'Patient symptoms are captured from voice, text, or assisted registration.' },
+  { id: 'ai', icon: 'AI', label: 'AI Analysis', detail: 'AI triages urgency and suggests the most relevant consultation path.' },
+  { id: 'doctor', icon: 'D', label: 'Doctor', detail: 'Doctor reviews records and confirms clinical diagnosis quickly.' },
+  { id: 'pharmacy', icon: 'RX', label: 'Pharmacy', detail: 'Digital prescription reaches pharmacy for faster medicine fulfillment.' },
+  { id: 'recovery', icon: 'R', label: 'Recovery', detail: 'Follow-ups and monitoring continue through the patient dashboard.' },
+];
+
+const PATIENT_LOGIN_STORAGE_KEY = 'mesys_patient_login_profile_id';
+
+const PATIENT_CREDENTIALS = {
+  patient1: {
+    password: 'ansh123',
+    profileId: 'patient-fatty-liver-standard',
+  },
+  patient2: {
+    password: 'ansh123',
+    profileId: 'patient-fatty-liver-alcohol',
+  },
+  patient3: {
+    password: 'ansh123',
+    profileId: 'patient-kidney-care',
+  },
+};
 
 export default function PortalLoginPage() {
   const [searchParams] = useSearchParams();
@@ -47,7 +73,10 @@ export default function PortalLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [activeFeature, setActiveFeature] = useState(0);
+  const [openFeatureIndex, setOpenFeatureIndex] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [loginUserId, setLoginUserId] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const navigate = useNavigate();
 
   // Impact metrics counters
@@ -85,6 +114,10 @@ export default function PortalLoginPage() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    setVisible(true);
+  }, []);
+
   const currentRole = roles.find((role) => role.key === activeRole);
 
   const roleNameMap = {
@@ -97,6 +130,27 @@ export default function PortalLoginPage() {
 
   const activeRoleName = roleNameMap[activeRole] || 'User';
   const activeModeLabel = isLogin ? `${activeRoleName} Login` : `${activeRoleName} Sign Up`;
+  const activeTimelineIndex = timelineFlowData.length - 1;
+
+  const handleLogin = () => {
+    if (activeRole === 'patient') {
+      const normalizedUserId = loginUserId.trim().toLowerCase();
+      const matchedCredential = PATIENT_CREDENTIALS[normalizedUserId];
+
+      if (!matchedCredential || matchedCredential.password !== loginPassword) {
+        window.alert('Patient login credentials: patient1, patient2, patient3 and password ansh123');
+        return;
+      }
+
+      localStorage.setItem(PATIENT_LOGIN_STORAGE_KEY, matchedCredential.profileId);
+      updateHealthData((current) => ({
+        ...current,
+        activePatientProfileId: matchedCredential.profileId,
+      }));
+    }
+
+    navigate(currentRole?.route ?? '/home');
+  };
 
   const renderSignupFields = () => {
     switch(activeRole) {
@@ -279,13 +333,21 @@ export default function PortalLoginPage() {
                         <div className="portal-pane-heading">{activeModeLabel}</div>
                       </div>
                       <div className="portal-field">
-                        <input className="portal-input" type="text" placeholder="User ID / Mobile" />
+                        <input
+                          className="portal-input"
+                          type="text"
+                          placeholder="User ID / Mobile"
+                          value={loginUserId}
+                          onChange={(event) => setLoginUserId(event.target.value)}
+                        />
                       </div>
                       <div className="portal-field portal-password-wrap">
                         <input
                           className="portal-input"
                           type={showPassword ? 'text' : 'password'}
                           placeholder="Password"
+                          value={loginPassword}
+                          onChange={(event) => setLoginPassword(event.target.value)}
                         />
                         <button
                           type="button"
@@ -326,7 +388,7 @@ export default function PortalLoginPage() {
                       <button
                         type="button"
                         className="portal-login-btn"
-                        onClick={() => navigate(currentRole?.route ?? '/home')}
+                        onClick={handleLogin}
                       >
                         Login
                       </button>
@@ -341,16 +403,12 @@ export default function PortalLoginPage() {
                         {renderSignupFields()}
                         <div className="portal-extras-row">
                           <button type="button" className="portal-icon-btn">
-                            <span role="img" aria-label="voice">
-                              🎙️
-                            </span>{' '}
+                            <span>MIC</span>{' ' }
                             Voice Input
                           </button>
                           <div className="portal-file-upload">
                             <label>
-                              <span role="img" aria-label="upload">
-                                📄
-                              </span>{' '}
+                              <span>DOC</span>{' ' }
                               Attach Reports
                               <input type="file" style={{ display: 'none' }} />
                             </label>
@@ -375,8 +433,35 @@ export default function PortalLoginPage() {
       )}
 
       <main className="portal-content-wrap">
+        {/* PROJECT HERO SECTION */}
+        <section id="top" className="project-hero-section portal-load" style={{ '--from-y': '20px', '--dur': '0.7s', '--delay': '0.15s' }}>
+          <div className="project-hero-inner">
+            <div className="project-hero-left">
+              <p className="project-hero-kicker">SMART HEALTHCARE AI PLATFORM</p>
+              <h1 className="project-hero-title">Solve rural healthcare problems faster with practical AI guidance</h1>
+              <p className="project-hero-text">
+                No complex dashboards, no confusion. Describe the problem and MESYS guides patients, doctors, and pharmacies on one connected platform.
+              </p>
+            </div>
+            <div
+              className="project-hero-right"
+              role="img"
+              aria-label="Healthcare hero image"
+              onContextMenu={(event) => event.preventDefault()}
+              onDragStart={(event) => event.preventDefault()}
+            >
+              <img
+                className="project-hero-image"
+                src="/hero-rural-healthcare.png"
+                alt="Doctor consulting a rural patient in a healthcare center"
+                draggable="false"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* STICKY NOTES SECTION - PROBLEMS */}
-        <section className="portal-extended-section sticky-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.7s' }}>
+        <section id="problems" className="portal-extended-section sticky-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.7s' }}>
           <h2 className="section-title">Problems in Rural Healthcare</h2>
           <div className="sticky-notes-grid">
             <div className="sticky-note bg-yellow" style={{ '--rot': '-2deg' }}>
@@ -403,62 +488,54 @@ export default function PortalLoginPage() {
         </section>
 
         {/* HOW MESYS SOLVES THIS - INTERACTIVE SHOWCASE */}
-        <section className="portal-extended-section showcase-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.8s' }}>
+        <section id="solutions" className="portal-extended-section showcase-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.8s' }}>
           <h2 className="section-title">How MESYS Solves This</h2>
-          <div className="showcase-container">
-            <div className="showcase-tabs">
-              {featureData.map((feat, idx) => (
-                <button 
-                  key={feat.id} 
-                  className={`showcase-tab ${activeFeature === idx ? 'active' : ''}`}
-                  onClick={() => setActiveFeature(idx)}
-                >
-                  <span className="sc-icon">{feat.icon}</span>
-                  <span className="sc-title">{feat.title}</span>
-                </button>
-              ))}
-            </div>
-            <div className="showcase-panel">
-               <div className="feature-panel" key={activeFeature}>
-                  <div className="fp-floating-ui">
-                     {featureData[activeFeature].items.map((item, i) => (
-                       <div key={i} className="fp-card" style={{'--i': i}}>
-                          <span className="fp-check">✔</span> {item}
-                       </div>
-                     ))}
+          <div className="showcase-faq-list">
+            {featureData.map((feat, idx) => {
+              const isOpen = openFeatureIndex === idx;
+
+              return (
+                <article key={feat.id} className={`showcase-faq-item ${isOpen ? 'is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="showcase-faq-toggle"
+                    aria-expanded={isOpen}
+                    aria-controls={`showcase-faq-answer-${feat.id}`}
+                    onClick={() => setOpenFeatureIndex((prev) => (prev === idx ? null : idx))}
+                  >
+                    <span className="showcase-faq-head">
+                      <span className="sc-icon">{feat.icon}</span>
+                      <span className="sc-title">How we solve problems with {feat.title}</span>
+                    </span>
+                    <span className="showcase-faq-arrow" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
+                    </span>
+                  </button>
+
+                  <div id={`showcase-faq-answer-${feat.id}`} className="showcase-faq-answer" hidden={!isOpen}>
+                    <p className="showcase-faq-label">Solutions</p>
+                    <ul className="showcase-faq-points">
+                      {feat.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                      <li>
+                        <strong>{feat.impact.title}:</strong>{' '}
+                        {feat.impact.value}
+                        {feat.impact.type === 'counter' ? ' Faster' : ''}
+                      </li>
+                    </ul>
                   </div>
-                  <div className="fp-impact">
-                     <h4>{featureData[activeFeature].impact.title}</h4>
-                     
-                     {featureData[activeFeature].impact.type === 'progress' && (
-                        <div className="fp-progress-container">
-                          <div className="fp-progress-bar">
-                            <div className="fp-progress-fill" style={{width: featureData[activeFeature].impact.value}}></div>
-                          </div>
-                          <span className="fp-val">{featureData[activeFeature].impact.value}</span>
-                        </div>
-                     )}
-                     
-                     {featureData[activeFeature].impact.type === 'pulse' && (
-                        <div className="fp-pulse-indicator">
-                          <span className="active-dot"></span> {featureData[activeFeature].impact.value}
-                        </div>
-                     )}
-                     
-                     {featureData[activeFeature].impact.type === 'counter' && (
-                        <div className="fp-counter-text">
-                          <span className="count-anim"></span> {featureData[activeFeature].impact.value} Faster
-                        </div>
-                     )}
-                  </div>
-               </div>
-            </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 
         {/* RURAL SCENARIOS SECTION */}
-        <section className="portal-extended-section rural-scenario-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.9s' }}>
-          <h2 className="section-title">Built for Rural India 🇮🇳</h2>
+        <section id="rural" className="portal-extended-section rural-scenario-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '0.9s' }}>
+          <h2 className="section-title">Built for Rural India</h2>
           <div className="scenario-container">
             <div className="feature-experience">
                <div className="fe-left">
@@ -485,7 +562,7 @@ export default function PortalLoginPage() {
             <div className="feature-experience">
                <div className="fe-left">
                   <div className="fe-illustration flex-col">
-                     <span style={{fontSize: '40px'}}>💬</span>
+                     <span style={{fontSize: '32px', fontWeight: 700}}>SMS</span>
                      <h5>SMS Fallback</h5>
                   </div>
                </div>
@@ -506,33 +583,62 @@ export default function PortalLoginPage() {
           <h2 className="section-title">How It Works</h2>
           <div className="timeline-wrap">
              <div className="timeline-line"></div>
-             <div className="timeline">
-                <div className="timeline-step">
-                   <div className="ts-icon">👤</div>
-                   <p>Patient</p>
-                </div>
-                <div className="timeline-step">
-                   <div className="ts-icon">🤖</div>
-                   <p>AI Analysis</p>
-                </div>
-                <div className="timeline-step">
-                   <div className="ts-icon">👨‍⚕️</div>
-                   <p>Doctor</p>
-                </div>
-                <div className="timeline-step">
-                   <div className="ts-icon">💊</div>
-                   <p>Pharmacy</p>
-                </div>
-                <div className="timeline-step">
-                   <div className="ts-icon">❤️</div>
-                   <p>Recovery</p>
-                </div>
+             <div className={`timeline ${visible ? 'is-animate' : ''}`}>
+                {timelineFlowData.map((step, index) => {
+                  const isActive = index === activeTimelineIndex;
+                  const boxDelay = index * 300;
+                  const arrowDelay = boxDelay + 150;
+
+                  return (
+                    <div
+                      key={step.id}
+                      className={`timeline-node ${visible ? 'is-visible' : ''}`}
+                    >
+                      <div
+                        className={`timeline-step ${isActive ? 'is-active' : ''}`}
+                        style={{
+                          opacity: visible ? 1 : 0,
+                          transform: visible ? 'translateX(0)' : 'translateX(-16px)',
+                          transitionProperty: 'opacity, transform, box-shadow, border-color, backdrop-filter',
+                          transitionDuration: '500ms, 500ms, 300ms, 300ms, 300ms',
+                          transitionTimingFunction:
+                            'cubic-bezier(0.25, 0.46, 0.45, 0.94), cubic-bezier(0.25, 0.46, 0.45, 0.94), ease, ease, ease',
+                          transitionDelay: visible ? `${boxDelay}ms` : '0ms',
+                        }}
+                      >
+                        <div className="ts-icon">{step.icon}</div>
+                        <p>{step.label}</p>
+                      </div>
+                      {index < timelineFlowData.length - 1 && (
+                        <span
+                          className={`timeline-arrow ${visible ? 'is-visible' : ''}`}
+                          aria-hidden="true"
+                          style={{
+                            opacity: visible ? 1 : 0,
+                            transform: visible ? 'translateX(0)' : 'translateX(-16px)',
+                            transitionProperty: 'opacity, transform, color',
+                            transitionDuration: '500ms, 500ms, 300ms',
+                            transitionTimingFunction:
+                              'cubic-bezier(0.25, 0.46, 0.45, 0.94), cubic-bezier(0.25, 0.46, 0.45, 0.94), ease',
+                            transitionDelay: visible ? `${arrowDelay}ms` : '0ms',
+                          }}
+                        >
+                          &rarr;
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+             </div>
+             <div className="timeline-detail-box timeline-detail-live">
+               <strong>{timelineFlowData[activeTimelineIndex].label}:</strong>{' '}
+               {timelineFlowData[activeTimelineIndex].detail}
              </div>
           </div>
         </section>
 
         {/* REAL IMPACT SECTION */}
-        <section className="portal-extended-section impact-stats-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '1.1s' }}>
+        <section id="impact" className="portal-extended-section impact-stats-section portal-load" style={{ '--from-y': '40px', '--dur': '0.8s', '--delay': '1.1s' }}>
           <h2 className="section-title">Real Impact</h2>
           <div className="impact-stats-grid">
             <div className="metric-card">
@@ -559,27 +665,64 @@ export default function PortalLoginPage() {
         </section>
       </main>
 
-      <footer className="portal-footer">
-        <div className="footer-content">
-          <div className="footer-brand">
-            <img src="/logo.png" className="logo-img login-logo" alt="MESYS Health" style={{ filter: 'brightness(0) invert(1)' }}/>
-            <p>Empowering Rural Healthcare</p>
+      <footer id="contact" className="portal-footer">
+        <div className="portal-footer-shell">
+          <div className="footer-content">
+            <div className="footer-brand">
+              <img src="/logo.png" className="logo-img login-logo footer-logo" alt="MESYS Health" />
+              <p className="footer-brand-tag">MESYS Healthcare</p>
+              <p className="footer-brand-text">
+                Smart digital healthcare workflows built to connect patients, doctors, pharmacies, and rural communities on one reliable platform.
+              </p>
+            </div>
+
+            <div className="footer-links-group">
+              <h4>Quick Links</h4>
+              <div className="footer-links">
+                <a href="#top">Home</a>
+                <a href="#solutions">Solutions</a>
+                <a href="#rural">Built for Rural India</a>
+                <a href="#impact">Impact</a>
+              </div>
+            </div>
+
+            <div className="footer-contact">
+              <h4>Contact</h4>
+              <a
+                href="https://emesyssoftware.com/contact"
+                target="_blank"
+                rel="noreferrer"
+                className="footer-contact-link"
+              >
+                https://emesyssoftware.com/contact
+              </a>
+            </div>
           </div>
-          <div className="footer-links">
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-            <a href="#privacy">Privacy</a>
+
+          <div className="footer-social-bar">
+            <a href="https://emesyssoftware.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="footer-social-link">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="footer-social-icon">
+                <rect x="3" y="3" width="18" height="18" rx="5" ry="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" />
+              </svg>
+            </a>
+            <a href="https://emesyssoftware.com/contact" target="_blank" rel="noreferrer" aria-label="Twitter" className="footer-social-link">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="footer-social-icon">
+                <path
+                  d="M21 6.5c-.6.3-1.3.5-2 .6.7-.4 1.3-1 1.5-1.8-.7.4-1.5.7-2.3.9A3.5 3.5 0 0 0 12.2 9c0 .3 0 .6.1.9-2.9-.1-5.5-1.5-7.2-3.7-.3.5-.5 1-.5 1.7 0 1.2.6 2.2 1.5 2.8-.5 0-1-.2-1.5-.4 0 1.7 1.2 3.2 2.9 3.5-.3.1-.7.1-1 .1-.2 0-.5 0-.7-.1.5 1.5 1.9 2.6 3.6 2.6A7 7 0 0 1 4 18.2 9.8 9.8 0 0 0 9.3 20c6.3 0 9.8-5.4 9.8-10.1v-.5c.7-.5 1.3-1.1 1.9-1.9Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </a>
           </div>
-          <div className="footer-social">
-            <span role="img" aria-label="facebook">📘</span>
-            <span role="img" aria-label="twitter">🐦</span>
-            <span role="img" aria-label="linkedin">🔗</span>
+
+          <div className="footer-bottom">
+            <p>&copy; {new Date().getFullYear()} MESYS Healthcare. All rights reserved.</p>
           </div>
-        </div>
-        <div className="footer-bottom">
-          <p>&copy; {new Date().getFullYear()} MESYS Healthcare. All rights reserved.</p>
         </div>
       </footer>
     </div>
   );
 }
+

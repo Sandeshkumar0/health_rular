@@ -156,13 +156,13 @@ export default function VitalsPage() {
         </div>
 
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: '#153a72' }}>
             <thead>
               <tr style={{ background: 'var(--g2)' }}>
                 {['Date', 'Height', 'Weight', 'BMI', 'Heart Rate', 'BP', 'Temp', 'SpO2'].map((header) => (
                   <th
                     key={header}
-                    style={{ padding: '10px 14px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#1565c0', borderBottom: '1px solid var(--border)' }}
+                    style={{ padding: '10px 14px', textAlign: 'left', fontSize: 13, fontWeight: 800, color: '#1553aa', borderBottom: '1px solid var(--border)' }}
                   >
                     {header}
                   </th>
@@ -173,14 +173,14 @@ export default function VitalsPage() {
             <tbody>
               {data.vitalsHistory.map((item, index) => (
                 <tr key={`${item.date}-${index}`} style={{ borderBottom: '1px solid var(--border)', background: index === 0 ? '#f0faf6' : 'white' }}>
-                  <td style={{ padding: '10px 14px', fontWeight: 600 }}>{item.date}</td>
-                  <td style={{ padding: '10px 14px' }}>{item.height} cm</td>
-                  <td style={{ padding: '10px 14px' }}>{item.weight} kg</td>
-                  <td style={{ padding: '10px 14px' }}>{item.bmi}</td>
-                  <td style={{ padding: '10px 14px' }}>{item.hr} bpm</td>
-                  <td style={{ padding: '10px 14px' }}>{item.sbp}/{item.dbp}</td>
-                  <td style={{ padding: '10px 14px' }}>{item.temp}F</td>
-                  <td style={{ padding: '10px 14px' }}>{item.spo2}%</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 800, color: '#153a72' }}>{item.date}</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.height} cm</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.weight} kg</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.bmi}</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.hr} bpm</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.sbp}/{item.dbp}</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.temp}F</td>
+                  <td style={{ padding: '10px 14px', fontWeight: 700, color: '#204b84' }}>{item.spo2}%</td>
                 </tr>
               ))}
             </tbody>
