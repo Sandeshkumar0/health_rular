@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { createProfessionalPrescriptionPdfBlob, toPdfFileName } from '../../shared/pdfUtils';
 
 function createPrescriptionBlob(item) {
@@ -68,7 +68,7 @@ export default function DoctorPrescriptionsPage({ prescriptions }) {
   };
 
   return (
-    <motion.div
+    <Motion.div
       className="doctor-route-page"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -173,6 +173,6 @@ export default function DoctorPrescriptionsPage({ prescriptions }) {
       ) : null}
 
       {toast ? <div className="doctor-toast">{toast}</div> : null}
-    </motion.div>
+    </Motion.div>
   );
 }

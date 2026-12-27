@@ -371,7 +371,7 @@ export default function AdminDashboardApp({ onLogout }) {
         });
 
         chartInstancesRef.current = [lineChart, barChart, pieChart];
-      } catch (error) {
+      } catch {
         // Non-blocking failure path: dashboard remains usable without charts.
         setToastMessage('Charts could not load. Please check internet once.');
       }

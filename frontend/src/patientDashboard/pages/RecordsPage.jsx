@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Upload,
   FileText,
@@ -38,27 +38,7 @@ export default function RecordsPage() {
   const { data, updateData } = usePatientData();
   const { records, prescriptions, labReports } = data;
 
-  const dischargeSummaries = useMemo(() => {
-    if (Array.isArray(data.dischargeSummaries) && data.dischargeSummaries.length) {
-      return data.dischargeSummaries;
-    }
-
-    return records.slice(0, 2).map((record, index) => ({
-      id: `DS-${record.id}`,
-      diagnosis: record.diagnosis,
-      doctor: record.doctor,
-      admissionDate: record.date,
-      dischargeDate: new Date(Date.now() - index * 86400000).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-      conditionAtDischarge: record.severity === 'moderate' ? 'Stable with medication support' : 'Recovered and stable',
-      dischargeAdvice: record.medicines,
-      followUp: 'Follow-up with doctor in 7 days',
-      warningSigns: 'Call doctor if fever, breathlessness, chest pain, or severe vomiting returns.',
-    }));
-  }, [data.dischargeSummaries, records]);
+  const dischargeSummaries = data.dischargeSummaries ?? [];
 
   const showMessage = (message) => {
     setActionMessage(message);

@@ -41,7 +41,7 @@ const TAB_TRANSLATIONS = {
 
 export default function Navbar({ active, setActive, onLogout }) {
   const { data, updateData } = usePatientData();
-  const [language, setLanguage] = useState('EN');
+  const [language, setLanguage] = useState(() => localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'HI' ? 'HI' : 'EN');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const patient = data.patient;
   const patientProfiles = data.patientProfiles || [];
@@ -57,13 +57,6 @@ export default function Navbar({ active, setActive, onLogout }) {
     .map((chunk) => chunk[0])
     .join('')
     .slice(0, 2);
-
-  useEffect(() => {
-    const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (savedLanguage === 'EN' || savedLanguage === 'HI') {
-      setLanguage(savedLanguage);
-    }
-  }, []);
 
   useEffect(() => {
     const onlineHandler = () => setIsOnline(true);

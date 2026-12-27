@@ -1,4 +1,3 @@
-import { getHealthData } from '../../shared/healthStore';
 import { downloadProfessionalPrescriptionPdf } from '../../shared/pdfUtils';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -222,17 +221,6 @@ function generatePatientDummyData(appointment) {
       riskFactors: appointment.age > 40 ? ['Age > 40', 'Hypertension'] : ['Low risk'],
     },
   };
-}
-
-async function fetchWithFallback(url, fallback) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('API unavailable');
-    return response.json();
-  } catch {
-    await delay(350);
-    return fallback();
-  }
 }
 
 export async function fetchPatientCaseData(appointment) {

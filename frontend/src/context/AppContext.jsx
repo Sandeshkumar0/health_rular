@@ -7,6 +7,8 @@ import {
     INITIAL_PHARMACY_INVENTORY
 } from '../data/mockData';
 
+// Context and its provider share one module for the legacy views.
+// eslint-disable-next-line react-refresh/only-export-components
 export const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {

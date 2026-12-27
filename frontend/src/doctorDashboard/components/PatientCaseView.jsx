@@ -125,7 +125,7 @@ function HistorySection({ records }) {
   );
 }
 
-function ReportsSection({ prescriptions, labs, patientName, onQuickPrescribe }) {
+function ReportsSection({ prescriptions, labs, onQuickPrescribe }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
@@ -416,7 +416,6 @@ export default function PatientCaseView({ patientCase, aiInsights, alerts, actio
         <ReportsSection 
           prescriptions={prescriptions} 
           labs={labs}
-          patientName={basicInfo.name}
           onQuickPrescribe={() => setShowQuickPrescribe(true)}
         />
       </article>

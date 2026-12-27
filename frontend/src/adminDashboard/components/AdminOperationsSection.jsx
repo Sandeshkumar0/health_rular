@@ -94,31 +94,26 @@ export default function AdminOperationsSection() {
   const scheduleInsight = useAdminAI(
     'Suggest optimal schedule based on patient load patterns and doctor availability history',
     adminAIContext,
-    [doctors],
   );
 
   const departmentInsight = useAdminAI(
     'Flag understaffed departments based on current patient queue vs available doctors',
     adminAIContext,
-    [departments, patientFlow],
   );
 
   const surgeInsight = useAdminAI(
     'Predict patient surge for next 24-48 hours and flag capacity risks proactively',
     adminAIContext,
-    [patientFlow, departments],
   );
 
   const analyticsInsight = useAdminAI(
     'Summarize weekly analytics in plain English',
     adminAIContext,
-    [trendView],
   );
 
   const billingInsight = useAdminAI(
     'Flag unusual billing patterns or potential claim rejections before submission, with reason and suggested fix',
     adminAIContext,
-    [filteredBills],
   );
 
   const upsertDoctor = () => {

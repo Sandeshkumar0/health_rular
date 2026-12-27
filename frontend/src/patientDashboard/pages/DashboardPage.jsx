@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -63,12 +63,9 @@ export default function DashboardPage({ setActive }) {
     prescriptionRequests = [],
     pharmacies = [],
   } = data;
-  const [locationInput, setLocationInput] = useState(patientLocation || '');
+  const [locationDraft, setLocationInput] = useState(null);
+  const locationInput = locationDraft ?? patientLocation ?? '';
   const [actionToast, setActionToast] = useState('');
-
-  useEffect(() => {
-    setLocationInput(patientLocation || '');
-  }, [patientLocation]);
 
   const latest = vitalsHistory[0];
   const previous = vitalsHistory[1];
@@ -114,6 +111,7 @@ export default function DashboardPage({ setActive }) {
       ...current,
       patientLocation: value,
     }));
+    setLocationInput(null);
     showActionToast('Location updated for pharmacy matching.');
   };
 

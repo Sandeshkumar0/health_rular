@@ -148,7 +148,9 @@ export default function IcuPatientMonitoringSection() {
                   ['Oxygen Saturation', selectedPatient.vitals.oxygenSaturation, Wind],
                   ['Temperature', selectedPatient.vitals.temperature, Thermometer],
                   ['Respiratory Rate', selectedPatient.vitals.respiratoryRate, Activity],
-                ].map(([label, value, Icon]) => (
+                ].map(([label, value, icon]) => {
+                  const Icon = icon;
+                  return (
                   <article key={label} className="doctor-icu-monitor-card">
                     <div className="doctor-icu-monitor-card__head">
                       <Icon size={18} />
@@ -156,7 +158,8 @@ export default function IcuPatientMonitoringSection() {
                     </div>
                     <strong>{value}</strong>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

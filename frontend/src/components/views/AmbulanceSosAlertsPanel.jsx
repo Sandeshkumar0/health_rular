@@ -10,7 +10,6 @@ import { getHealthData, subscribeHealthData } from '../../shared/healthStore';
 const AmbulanceSosAlertsPanel = ({ currentUser, setAmbulances }) => {
   const [shared, setShared] = useState(() => getHealthData());
   const [dismissedNotifications, setDismissedNotifications] = useState({});
-  const [activeNotificationKey, setActiveNotificationKey] = useState('');
 
   useEffect(() => subscribeHealthData(setShared), []);
 
@@ -51,22 +50,10 @@ const AmbulanceSosAlertsPanel = ({ currentUser, setAmbulances }) => {
     [currentAmbulanceId, visibleAlerts],
   );
 
-  useEffect(() => {
-    if (!highlightedAlert) {
-      setActiveNotificationKey('');
-      return;
-    }
-
-    const nextKey = `${highlightedAlert.id}:${highlightedAlert.status}`;
-    if (!dismissedNotifications[nextKey]) {
-      setActiveNotificationKey(nextKey);
-    }
-  }, [dismissedNotifications, highlightedAlert]);
-
   const newAlertsCount = visibleAlerts.filter((alert) => alert.status === 'Pending').length;
   const currentAmbulance = (shared.ambulanceFleet || []).find((ambulance) => ambulance.id === currentAmbulanceId);
   const activeNotification =
-    highlightedAlert && activeNotificationKey === `${highlightedAlert.id}:${highlightedAlert.status}`
+    highlightedAlert && !dismissedNotifications[`${highlightedAlert.id}:${highlightedAlert.status}`]
       ? highlightedAlert
       : null;
 
@@ -86,7 +73,6 @@ const AmbulanceSosAlertsPanel = ({ currentUser, setAmbulances }) => {
       ...current,
       [key]: true,
     }));
-    setActiveNotificationKey('');
   };
 
   return (

@@ -17,8 +17,8 @@ export default function PharmacyDashboardApp({ onLogout }) {
   // Pharmacy dashboard consumes the shared health store so request/stock transitions
   // are immediately visible to Patient/Admin surfaces without bespoke sync APIs.
   const { data } = usePatientData();
-  const pharmacies = data.pharmacies || [];
-  const requests = data.prescriptionRequests || [];
+  const pharmacies = data.pharmacies;
+  const requests = data.prescriptionRequests;
   const [activeView, setActiveView] = useState('requests');
   const [toast, setToast] = useState('');
   const [newMedicine, setNewMedicine] = useState('');
@@ -143,14 +143,17 @@ export default function PharmacyDashboardApp({ onLogout }) {
     if (!patientNotifications.length) return;
     const latest = patientNotifications[0];
     // Suppress initial replay toast on mount; only notify on newly observed events.
-    if (lastPatientNotificationRef.current && lastPatientNotificationRef.current !== latest.id) {
+    const previousId = lastPatientNotificationRef.current;
+    lastPatientNotificationRef.current = latest.id;
+    if (previousId && previousId !== latest.id) {
       const msg =
         latest.action === 'patient-coming-to-pickup'
           ? `${latest.patientName} is coming to take medicines.`
           : `${latest.patientName} selected your pharmacy.`;
-      showToast(msg);
+      const timer = setTimeout(() => showToast(msg), 0);
+      return () => clearTimeout(timer);
     }
-    lastPatientNotificationRef.current = latest.id;
+    return undefined;
   }, [patientNotifications]);
 
   return (
