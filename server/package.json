@@ -1,0 +1,11 @@
+{
+  "name": "health-rular-demo-api",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
