@@ -1,9 +1,11 @@
-﻿import { useMemo, useRef, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import PatientTabs from '../components/route/PatientTabs';
 import VitalsCard from '../components/route/VitalsCard';
 import ReportsViewer from '../components/route/ReportsViewer';
+import { getBookedPatient } from '../data/bookedAppointments';
+import { updatePatientProfile } from '../../shared/healthStore';
 import { DOCTOR_ROUTE_PATIENTS } from '../data/doctorRouteData';
 import PrescriptionForm from '../components/route/PrescriptionForm';
 import { DEFAULT_PRESCRIPTION_FORM } from '../data/doctorRouteData';
@@ -16,10 +18,35 @@ import { createProfessionalPrescriptionPdfBlob } from '../../shared/pdfUtils';
 import { buildDoctorDiagnosisSync, mergePatientClinicalDecision } from '../../services/patientSymptomIcuApi';
 
 export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePrescription }) {
-  const MotionDiv = motion.div;
   const { id } = useParams();
+  const { data, updateData } = usePatientData();
+  const patient = getBookedPatient(data.patientProfiles, id) || DOCTOR_ROUTE_PATIENTS[id];
   const navigate = useNavigate();
-  const { data: sharedData, updateData } = usePatientData();
+
+  if (!patient?.id) {
+    return (
+      <section className="doctor-route-page">
+        <h2>Patient case unavailable</h2>
+        <button className="btn btn-primary" onClick={() => navigate('/doctor/appointments')}>Back to Appointments</button>
+      </section>
+    );
+  }
+
+  return (
+    <DoctorPatientCase
+      key={id + ':' + defaultTab}
+      patient={patient}
+      profile={data.patientProfiles.find((item) => item.id === patient.profileId)}
+      updateData={updateData}
+      defaultTab={defaultTab}
+      onSavePrescription={onSavePrescription}
+    />
+  );
+}
+
+function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePrescription }) {
+  const MotionDiv = motion.div;
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [reports, setReports] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
@@ -28,15 +55,14 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
   const [videoStream, setVideoStream] = useState(null);
   const [toast, setToast] = useState('');
 
-  const patient = DOCTOR_ROUTE_PATIENTS[id] || DOCTOR_ROUTE_PATIENTS['1'];
   const initialReports = useMemo(() => patient.reports || [], [patient]);
   const mergedReports = useMemo(() => [...initialReports, ...reports], [initialReports, reports]);
-  const aiInsight = {
+  const aiInsight = profile ? null : {
     diagnosis: 'Cardiac strain vs anxiety overlap',
     riskLevel: 'Medium',
     riskScore: '53/100',
   };
-  const pastPrescriptions = [
+  const pastPrescriptions = profile ? [] : [
     { id: 'pp-1', date: '2026-03-20', doctor: 'Dr. Rajesh Patel', medicine: 'Amlodipine 5mg, Metformin 500mg', notes: 'Morning dose after food' },
   ];
 
@@ -71,7 +97,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       { id: `up-${Date.now()}`, patientName: patient.name, medicine: file.name, date: 'Uploaded', file: file.name, fileUrl },
       ...prev,
     ]);
-    updateData((current) => ({
+    updateCaseProfile((current) => ({
       ...current,
       prescriptions: [
         {
@@ -94,13 +120,20 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
     setTimeout(() => setToast(''), 2200);
   };
 
-  const getCurrentPatientContext = () => {
-    const currentPatient = sharedData?.patient || {};
-    return {
-      patientId: String(currentPatient.id || patient.id),
-      patientName: currentPatient.name || patient.name,
-      patientLocation: sharedData?.patientLocation || currentPatient.city || '',
-    };
+  const updateCaseProfile = (updater) => {
+    if (profile) updateData((current) => updatePatientProfile(current, profile.id, updater));
+  };
+
+  const sendToPharmacy = (prescriptionId, medicines, fileName) => {
+    if (!profile || medicines.length === 0) return;
+    createPrescriptionRequest({
+      prescriptionId,
+      patientId: String(profile.patient.id),
+      patientName: profile.patient.name,
+      patientLocation: profile.patientLocation || profile.patient.city || '',
+      medicines,
+      prescriptionFile: fileName,
+    });
   };
 
   const buildMergedNotes = (formNotes = '', selectedTests = '') =>
@@ -108,31 +141,28 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       .filter(Boolean)
       .join(' | ');
 
-  const createPrescriptionDocument = ({ diagnosis, medicinesText, notesText }) => {
+  const createPrescriptionDocument = ({ diagnosis, medicinesText, notesText, icdCode }) => {
     const fileName = `doctor-prescription-${Date.now()}.pdf`;
     const blob = createProfessionalPrescriptionPdfBlob({
       hospitalName: 'MESYS Hospital',
       hospitalTagline: 'District Health Center, Rural Zone - 562110',
       doctorName: 'Dr. MESYS Doctor',
-      patientName: getCurrentPatientContext().patientName,
-      patientId: `UHID-${getCurrentPatientContext().patientId}`,
+      patientName: patient.name,
+      patientId: profile?.patient.id || patient.id,
       date: new Date().toLocaleDateString('en-IN'),
       diagnosis: diagnosis || patient.problem,
       complaints: patient.problem,
-      observations: notesText || 'Clinical examination normal.',
+      observations: notesText || '',
       investigations: 'As needed',
       medicines: medicinesText || 'General medication plan',
       vitals: {
-        bp: '120/80',
-        pulse: '72',
-        temp: '98.6',
-        spo2: '98',
-        weight: '70',
-        bmi: '24.2',
-        height: '170',
-        rr: '18',
+        bp: patient.vitals.bloodPressure,
+        pulse: patient.vitals.heartRate,
+        temp: patient.vitals.temperature,
+        spo2: patient.vitals.spo2,
+        bmi: patient.vitals.bmi,
       },
-      icdCode: 'A09',
+      icdCode,
       signatureName: 'MESYS Doctor',
     });
     const fileUrl = URL.createObjectURL(blob);
@@ -143,7 +173,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
     const now = new Date();
     const nowLabel = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-    updateData((current) => ({
+    updateCaseProfile((current) => ({
       ...current,
       records: [
         {
@@ -151,7 +181,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
           date: nowLabel,
           symptoms: patient.problem,
           diagnosis: diagnosis || patient.problem,
-          icdCode: icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          icd10Code: icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
           medicines: medicinesText || 'No medicines listed',
           doctor: 'MESYS Doctor',
           severity: 'moderate',
@@ -173,7 +203,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
         current.patientClinicalDecision,
         buildDoctorDiagnosisSync({
           diagnosis: diagnosis || patient.problem,
-          icdCode: icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
+          icd10Code: icdCode || current.patientClinicalDecision?.icd10Code || 'R69',
           severity,
           doctorName: 'MESYS Doctor',
           notes: notesText || '',
@@ -204,12 +234,12 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       diagnosis: form.diagnosis,
       medicinesText,
       notesText: mergedNotes,
+      icdCode: form.icdCode,
     });
-    const patientContext = getCurrentPatientContext();
 
     const entry = {
       id: `p-${Date.now()}`,
-      patientName: patientContext.patientName,
+      patientName: patient.name,
       medicine: medicinesText || form.medicines?.[0]?.name || 'Prescription saved',
       date: new Date().toLocaleDateString('en-IN'),
       notes: mergedNotes,
@@ -229,16 +259,8 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       severity: patient.chatbotSummary?.toLowerCase().includes('mild') ? 'Mild' : patient.chatbotSummary?.toLowerCase().includes('severe') ? 'Severe' : 'Moderate',
     });
 
-    createPrescriptionRequest({
-      prescriptionId: `RX-${Date.now()}`,
-      patientId: patientContext.patientId,
-      patientName: patientContext.patientName,
-      patientLocation: patientContext.patientLocation,
-      medicines: medicineList,
-      prescriptionFile: fileName,
-    });
-
-    showToast('Prescription saved and sent to nearby pharmacies');
+    sendToPharmacy(`RX-${entry.id}`, medicineList, fileName);
+    showToast(profile && medicineList.length ? 'Prescription saved and sent to nearby pharmacies' : 'Prescription saved');
   };
 
   const handleGeneratePrescription = async (form) => {
@@ -270,8 +292,8 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       diagnosis: payload?.diagnosis,
       medicinesText,
       notesText: mergedNotes || 'Generated from video consultation',
+      icdCode: payload?.icdCode,
     });
-    const patientContext = getCurrentPatientContext();
 
     persistToPatientPortal({
       diagnosis: payload?.diagnosis,
@@ -283,15 +305,19 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       severity: patient.chatbotSummary?.toLowerCase().includes('mild') ? 'Mild' : patient.chatbotSummary?.toLowerCase().includes('severe') ? 'Severe' : 'Moderate',
     });
 
-    createPrescriptionRequest({
-      prescriptionId: `RX-VIDEO-${Date.now()}`,
-      patientId: patientContext.patientId,
-      patientName: patientContext.patientName,
-      patientLocation: patientContext.patientLocation,
-      medicines,
-      prescriptionFile: fileName,
-    });
-    showToast('Video consultation prescription sent to patient and pharmacies.');
+    const entry = {
+      id: `p-${Date.now()}`,
+      patientName: patient.name,
+      medicine: medicinesText,
+      date: new Date().toLocaleDateString('en-IN'),
+      notes: mergedNotes,
+      file: fileName,
+      fileUrl,
+    };
+    setPrescriptions((previous) => [entry, ...previous]);
+    onSavePrescription?.(entry);
+    sendToPharmacy(`RX-VIDEO-${entry.id}`, medicines, fileName);
+    showToast(profile && medicines.length ? 'Prescription sent to patient and pharmacies' : 'Prescription saved');
   };
 
   const handleViewReport = (report) => {
@@ -299,11 +325,11 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
       window.open(report.fileUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    showToast(`Report loaded: ${report.name}`);
+    showToast(`No file is available for ${report.name}.`);
   };
 
   const handlePreviewReport = (report) => {
-    showToast(`Preview opened for ${report.name}`);
+    handleViewReport(report);
   };
 
   return (
@@ -327,7 +353,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
           <p className="doctor-patient-card__summary">{patient.chatbotSummary}</p>
         </div>
         <div className="doctor-patient-card__actions">
-          <span className="severity-badge sev-moderate">Moderate</span>
+          <span className="severity-badge sev-moderate">{patient.severity || "Demo case"}</span>
           <button className="btn btn-primary doctor-action-btn" onClick={() => setActiveTab('Consultation')}>Start Consultation</button>
           <button className="btn btn-outline doctor-action-btn doctor-action-btn--ghost" onClick={() => navigate('/doctor/appointments')}>Back to Appointments</button>
         </div>
@@ -337,7 +363,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
 
       {activeTab === 'Overview' && (
         <div className="doctor-tab-panel">
-          <section className="doctor-content-card doctor-ai-card doctor-overview-metrics">
+          {aiInsight && <section className="doctor-content-card doctor-ai-card doctor-overview-metrics">
             <div>
               <div className="doctor-ai-label">Possible Diagnosis</div>
               <div className="doctor-ai-value">{aiInsight.diagnosis}</div>
@@ -350,7 +376,7 @@ export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePresc
               <div className="doctor-ai-label">Risk Score</div>
               <div className="doctor-ai-value">{aiInsight.riskScore}</div>
             </div>
-          </section>
+          </section>}
 
           <section className="doctor-content-card doctor-overview-summary">
             <h3>Chatbot Summary</h3>

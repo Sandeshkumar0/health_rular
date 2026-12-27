@@ -57,6 +57,7 @@ function buildTriage(symptomText, doctors) {
 export default function AppointmentsPage() {
   const [sub, setSub] = useState('upcoming');
   const [selectedDoc, setSelectedDoc] = useState(null);
+  const [reschedulingId, setReschedulingId] = useState(null);
   const [bookDate, setBookDate] = useState('');
   const [bookTime, setBookTime] = useState('');
   const [symptomFilter, setSymptomFilter] = useState('');
@@ -103,9 +104,16 @@ export default function AppointmentsPage() {
       return;
     }
 
-    const dateObject = new Date(bookDate);
+    const dateObject = new Date(bookDate + 'T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (dateObject < today) {
+      showMessage('Choose today or a future date.');
+      return;
+    }
     const entry = {
-      id: Date.now(),
+      id: reschedulingId ?? crypto.randomUUID(),
+      appointmentDate: bookDate,
       doctor: selectedDoc.name,
       spec: selectedDoc.spec,
       date: dateObject.getDate().toString(),
@@ -118,11 +126,14 @@ export default function AppointmentsPage() {
 
     updateData((current) => ({
       ...current,
-      appointments: [...current.appointments, entry],
+      appointments: reschedulingId === null
+        ? [...current.appointments, entry]
+        : current.appointments.map((appointment) => appointment.id === reschedulingId ? entry : appointment),
     }));
 
     setBooked(true);
     setSelectedDoc(null);
+    setReschedulingId(null);
     setBookDate('');
     setBookTime('');
 
@@ -146,8 +157,9 @@ export default function AppointmentsPage() {
     const matchingDoctor =
       DOCTORS.find((doctor) => appointment.doctor.includes(doctor.name.replace('Dr. ', ''))) || null;
     setSelectedDoc(matchingDoctor);
+    setReschedulingId(appointment.id);
     setSymptomFilter(appointment.reason || appointment.problem || '');
-    setBookDate(new Date().toISOString().split('T')[0]);
+    setBookDate(appointment.appointmentDate || '');
     setBookTime(appointment.time || '');
     setSub('book');
     showMessage('Choose new date/time and confirm booking.');
@@ -254,7 +266,7 @@ export default function AppointmentsPage() {
 
       {sub === 'upcoming' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="alert-strip alert-info">If a doctor cancels, MESYS automatically reassigns you.</div>
+          <div className="alert-strip alert-info">New requests appear in the doctor portal on this browser.</div>
           {appointments
             .filter((item) => item.status !== 'completed')
             .map((item) => (
@@ -262,7 +274,7 @@ export default function AppointmentsPage() {
                 <div className="appt-cal">
                   <div className="appt-cal-top">{item.month}</div>
                   <div className="appt-cal-day">{item.date}</div>
-                  <div className="appt-cal-mo">2026</div>
+                  <div className="appt-cal-mo">{item.appointmentDate?.slice(0, 4)}</div>
                 </div>
 
                 <div className="appt-body">
@@ -271,12 +283,12 @@ export default function AppointmentsPage() {
                   <div className="appt-meta">{item.time} · {item.type}</div>
                   <div className="appt-footer">
                     <span className={`badge badge-${item.status === 'accepted' ? 'green' : 'amber'}`}>
-                      {item.status === 'accepted' ? 'Confirmed' : 'Pending'}
+                      {{ accepted: 'Confirmed', rejected: 'Declined', cancelled: 'Cancelled' }[item.status] || 'Pending'}
                     </span>
                     <button className="btn btn-ghost btn-xs" onClick={() => rescheduleAppointment(item)}>
                       Reschedule
                     </button>
-                    <button className="btn btn-danger btn-xs" onClick={() => cancelAppointment(item.id)}>
+                    <button className="btn btn-danger btn-xs" disabled={['rejected', 'cancelled'].includes(item.status)} onClick={() => cancelAppointment(item.id)}>
                       Cancel
                     </button>
                   </div>

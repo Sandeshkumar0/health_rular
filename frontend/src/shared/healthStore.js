@@ -398,6 +398,8 @@ const defaultData = {
   sosAlerts: [],
   activePharmacyId: 'PHARM-001',
   prescriptionRequests: [],
+  doctorPrescriptionHistory: [],
+  doctorDemoAppointmentStatuses: {},
   patientClinicalDecision: DEFAULT_PATIENT_CLINICAL_DECISION,
   patientProfiles: normalizePatientProfiles(PATIENT_PROFILES),
   activePatientProfileId: PATIENT_PROFILES[0]?.id || 'default-patient-profile',
@@ -525,6 +527,17 @@ export function updateHealthData(updater) {
   const current = getHealthData();
   const next = updater(current);
   return saveHealthData(next, current);
+}
+
+export function updatePatientProfile(data, profileId, updater) {
+  if (profileId === data.activePatientProfileId) return updater(data);
+
+  return {
+    ...data,
+    patientProfiles: data.patientProfiles.map((profile) =>
+      profile.id === profileId ? updater(profile) : profile,
+    ),
+  };
 }
 
 export function resetHealthData() {
