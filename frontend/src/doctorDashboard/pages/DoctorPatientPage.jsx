@@ -367,7 +367,10 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
         </div>
         <div className="doctor-patient-card__actions">
           <span className="severity-badge sev-moderate">{patient.severity || "Demo case"}</span>
-          <button className="btn btn-primary doctor-action-btn" onClick={() => setActiveTab('Consultation')}>Start Consultation</button>
+          <button className="btn btn-primary doctor-action-btn" onClick={() => {
+            setActiveTab('Consultation');
+            navigate(`/doctor/consultation/${patient.id}`);
+          }}>Start Consultation</button>
           <button className="btn btn-outline doctor-action-btn doctor-action-btn--ghost" onClick={() => navigate('/doctor/appointments')}>Back to Appointments</button>
         </div>
       </section>
