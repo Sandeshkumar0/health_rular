@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { updateHealthData } from '../shared/healthStore';
+import { getHealthData } from '../shared/healthStore';
+import { selectDemoPatient } from '../shared/demoPatientSession';
 import './PortalLoginPage.css';
 
 const roles = [
@@ -49,8 +50,6 @@ const timelineFlowData = [
   { id: 'pharmacy', icon: 'RX', label: 'Pharmacy', detail: 'Digital prescription reaches pharmacy for faster medicine fulfillment.' },
   { id: 'recovery', icon: 'R', label: 'Recovery', detail: 'Follow-ups and monitoring continue through the patient dashboard.' },
 ];
-
-const PATIENT_LOGIN_STORAGE_KEY = 'mesys_patient_login_profile_id';
 
 const PATIENT_CREDENTIALS = {
   patient1: {
@@ -142,96 +141,15 @@ export default function PortalLoginPage() {
         return;
       }
 
-      localStorage.setItem(PATIENT_LOGIN_STORAGE_KEY, matchedCredential.profileId);
-      updateHealthData((current) => ({
-        ...current,
-        activePatientProfileId: matchedCredential.profileId,
-      }));
+      selectDemoPatient(matchedCredential.profileId);
     }
 
     navigate(currentRole?.route ?? '/home');
   };
 
-  const renderSignupFields = () => {
-    switch(activeRole) {
-      case 'patient':
-        return (
-          <>
-            <div className="portal-field-row">
-              <input className="portal-input" type="text" placeholder="Full Name (e.g. Rahul Sharma)" />
-              <input className="portal-input" type="text" placeholder="Age / Gender" />
-            </div>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Mobile Number" />
-            </div>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Aadhaar Number (Optional)" />
-            </div>
-            <div className="portal-field">
-             <input className="portal-input" type="text" placeholder="Guardian Details (Optional)" />
-            </div>
-            <div className="portal-field">
-              <select className="portal-input">
-                <option>Preferred Language: English</option>
-                <option>Hindi (हिंदी)</option>
-                <option>Odia (ଓଡ଼ିଆ)</option>
-              </select>
-            </div>
-          </>
-        );
-      case 'doctor':
-        return (
-          <>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Dr. Name (e.g. Dr. Priya Singh)" />
-            </div>
-            <div className="portal-field-row">
-              <input className="portal-input" type="text" placeholder="Specialization (e.g. Cardiology)" />
-              <input className="portal-input" type="text" placeholder="License ID" />
-            </div>
-            <div className="portal-field">
-              <select className="portal-input">
-                <option>Availability: Full Time</option>
-                <option>Part Time / On Call</option>
-              </select>
-            </div>
-          </>
-        );
-      case 'pharmacist':
-        return (
-          <>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Pharmacy Name (e.g. Apollo Pharmacy)" />
-            </div>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Location / Pincode" />
-            </div>
-            <div className="portal-field">
-               <input className="portal-input" type="text" placeholder="License Number" />
-            </div>
-            <div className="portal-field dummy-toggle">
-              <label>
-                 <input type="checkbox" defaultChecked /> Ready to receive automated stock alerts
-              </label>
-            </div>
-          </>
-        );
-      default:
-        return (
-          <>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Full Name" />
-            </div>
-            <div className="portal-field">
-              <input className="portal-input" type="email" placeholder="Email Address" />
-            </div>
-            <div className="portal-field">
-              <input className="portal-input" type="text" placeholder="Role Request ID" />
-            </div>
-          </>
-        );
-    }
-  }
+  const registeredProfiles = showAuthModal && activeRole === 'patient'
+    ? getHealthData().patientProfiles.filter((profile) => profile.demoRegistered)
+    : [];
 
   return (
     <div className="portal-page">
@@ -257,6 +175,7 @@ export default function PortalLoginPage() {
               type="button"
               className="nav-signup-btn"
               onClick={() => {
+                setActiveRole('patient');
                 setIsLogin(false);
                 setShowAuthModal(true);
               }}
@@ -332,66 +251,84 @@ export default function PortalLoginPage() {
                       <div className="portal-pane-heading-wrap">
                         <div className="portal-pane-heading">{activeModeLabel}</div>
                       </div>
-                      <div className="portal-field">
-                        <input
-                          className="portal-input"
-                          type="text"
-                          placeholder="User ID / Mobile"
-                          value={loginUserId}
-                          onChange={(event) => setLoginUserId(event.target.value)}
-                        />
-                      </div>
-                      <div className="portal-field portal-password-wrap">
-                        <input
-                          className="portal-input"
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="Password"
-                          value={loginPassword}
-                          onChange={(event) => setLoginPassword(event.target.value)}
-                        />
-                        <button
-                          type="button"
-                          className={`portal-eye-btn ${showPassword ? 'is-open' : ''}`}
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          <svg
-                            className="eye-open"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                          <svg
-                            className="eye-closed"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="M3 3l18 18" />
-                            <path d="M10.6 10.6A3 3 0 0 0 13.4 13.4" />
-                            <path d="M9.9 5.1A11.4 11.4 0 0 1 12 5c6.2 0 10 7 10 7a18.7 18.7 0 0 1-3.3 4.1" />
-                            <path d="M6 6.3C3.6 8 2 12 2 12s3.8 6 10 6c1.3 0 2.5-.3 3.6-.8" />
-                          </svg>
-                        </button>
-                      </div>
+                      {activeRole === 'patient' ? (
+                        <>
+                          <p>Sample accounts use patient1, patient2, or patient3 with password ansh123.</p>
+                          <div className="portal-field">
+                            <input
+                              className="portal-input"
+                              type="text"
+                              placeholder="User ID / Mobile"
+                              value={loginUserId}
+                              onChange={(event) => setLoginUserId(event.target.value)}
+                            />
+                          </div>
+                          <div className="portal-field portal-password-wrap">
+                            <input
+                              className="portal-input"
+                              type={showPassword ? 'text' : 'password'}
+                              placeholder="Password"
+                              value={loginPassword}
+                              onChange={(event) => setLoginPassword(event.target.value)}
+                            />
+                            <button
+                              type="button"
+                              className={`portal-eye-btn ${showPassword ? 'is-open' : ''}`}
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            >
+                              <svg
+                                className="eye-open"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              <svg
+                                className="eye-closed"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M3 3l18 18" />
+                                <path d="M10.6 10.6A3 3 0 0 0 13.4 13.4" />
+                                <path d="M9.9 5.1A11.4 11.4 0 0 1 12 5c6.2 0 10 7 10 7a18.7 18.7 0 0 1-3.3 4.1" />
+                                <path d="M6 6.3C3.6 8 2 12 2 12s3.8 6 10 6c1.3 0 2.5-.3 3.6-.8" />
+                              </svg>
+                            </button>
+                          </div>
+                        </>
+                      ) : <p>Open the sample staff dashboard.</p>}
                       <button
                         type="button"
                         className="portal-login-btn"
                         onClick={handleLogin}
                       >
-                        Login
+                        {activeRole === 'patient' ? 'Login' : 'Open demo dashboard'}
                       </button>
+                      {registeredProfiles.length ? (
+                        <div className="portal-signup-fields">
+                          <p>Profiles saved in this browser</p>
+                          {registeredProfiles.map(({ id, patient }) => (
+                            <button className="portal-icon-btn" key={id} type="button" onClick={() => {
+                              selectDemoPatient(id);
+                              navigate('/patient');
+                            }}>
+                              Open {patient.name}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* SIGNUP PANE */}
@@ -399,30 +336,13 @@ export default function PortalLoginPage() {
                       <div className="portal-pane-heading-wrap">
                         <div className="portal-pane-heading">{activeModeLabel}</div>
                       </div>
-                      <div className="portal-signup-fields">
-                        {renderSignupFields()}
-                        <div className="portal-extras-row">
-                          <button type="button" className="portal-icon-btn">
-                            <span>MIC</span>{' ' }
-                            Voice Input
-                          </button>
-                          <div className="portal-file-upload">
-                            <label>
-                              <span>DOC</span>{' ' }
-                              Attach Reports
-                              <input type="file" style={{ display: 'none' }} />
-                            </label>
-                          </div>
-                        </div>
-                        <div className="dummy-preview">Preview: No files attached</div>
-                      </div>
-                      <button
-                        type="button"
-                        className="portal-login-btn"
-                        onClick={() => navigate(currentRole?.route ?? '/home')}
-                      >
-                        Create Account
-                      </button>
+                      {activeRole === 'patient' ? (
+                        <Link className="portal-login-btn" to="/register">Register a demo patient</Link>
+                      ) : (
+                        <button type="button" className="portal-login-btn" onClick={() => setIsLogin(true)}>
+                          Open staff demo options
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

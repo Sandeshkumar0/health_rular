@@ -1,7 +1,55 @@
-﻿import { Mic } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import MesysLogo from '../components/common/MesysLogo';
+import { updateHealthData } from '../shared/healthStore';
+import { selectDemoPatient } from '../shared/demoPatientSession';
 
 export default function RegistrationPage() {
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  function register(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const name = fields.get('name').trim().replace(/\s+/g, ' ');
+    const city = fields.get('city').trim();
+    if (!name || !city) {
+      setError('Enter a sample name and town or village.');
+      return;
+    }
+
+    const id = crypto.randomUUID();
+    const profile = {
+      id,
+      demoRegistered: true,
+      patient: {
+        id,
+        name,
+        city,
+        age: Number(fields.get('age')),
+        phone: fields.get('phone').trim() || 'Not entered',
+        gender: 'Not entered',
+        blood: 'Unknown',
+        medicalHistory: fields.get('medicalHistory').trim(),
+      },
+      patientLocation: city,
+      records: [],
+      vitalsHistory: [],
+      appointments: [],
+      prescriptions: [],
+      labReports: [],
+      imagingReports: [],
+      dischargeSummaries: [],
+    };
+
+    updateHealthData((current) => ({
+      ...current,
+      patientProfiles: [...current.patientProfiles, profile],
+    }));
+    selectDemoPatient(id);
+    navigate('/patient');
+  }
+
   return (
     <div>
       <section className="register-hero">
@@ -13,52 +61,33 @@ export default function RegistrationPage() {
 
       <section className="page-section">
         <div className="page-container">
-          <form className="register-form card-gradient">
+          <form className="register-form card-gradient" onSubmit={register}>
+            <p className="form-note">Use fictional details. This demo profile is saved in this browser.</p>
             <div className="form-grid">
               <label className="field-label">
-                Username
-                <input type="text" className="field-input" placeholder="Enter username" />
+                Patient name
+                <input name="name" className="field-input" required maxLength={100} />
               </label>
-
               <label className="field-label">
-                Mobile Number
-                <input type="tel" className="field-input" placeholder="Enter mobile number" />
+                Town or village
+                <input name="city" className="field-input" required maxLength={100} />
               </label>
-
               <label className="field-label">
                 Age
-                <input type="number" className="field-input" placeholder="Enter age" />
+                <input name="age" type="number" className="field-input" required min="0" max="120" />
               </label>
-
+              <label className="field-label">
+                Sample phone number
+                <input name="phone" type="tel" className="field-input" maxLength={24} />
+              </label>
               <label className="field-label field-label--full">
-                Previous Medical History
-                <textarea className="field-input" rows="4" placeholder="Share health history..." />
+                Previous medical history
+                <textarea name="medicalHistory" className="field-input" rows="4" maxLength={2000} />
               </label>
             </div>
-
-            <div className="voice-section">
-              <button type="button" className="mic-btn mic-btn--pulse" aria-label="Voice input">
-                <Mic size={20} />
-              </button>
-              <div>
-                <p className="voice-title">Speak your symptoms</p>
-              </div>
-              <div className="waveform" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
-
-            <button type="button" className="btn btn--full">
-              Submit Registration
-            </button>
-
-            <p className="form-note">
-              Voice input is available for elderly patients and users who need assisted form filling.
-            </p>
+            {error ? <p role="alert">{error}</p> : null}
+            <button type="submit" className="btn btn--full">Create demo profile</button>
+            <Link to="/">Back to portal</Link>
           </form>
         </div>
       </section>
