@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -63,21 +63,12 @@ export default function DashboardPage({ setActive }) {
     prescriptionRequests = [],
     pharmacies = [],
   } = data;
-  const [locationInput, setLocationInput] = useState(patientLocation || '');
+  const [locationDraft, setLocationInput] = useState(null);
+  const locationInput = locationDraft ?? patientLocation ?? '';
   const [actionToast, setActionToast] = useState('');
-
-  useEffect(() => {
-    setLocationInput(patientLocation || '');
-  }, [patientLocation]);
 
   const latest = vitalsHistory[0];
   const previous = vitalsHistory[1];
-  if (!latest) return null;
-
-  const bmi = latest.bmi;
-  const [bmiClass, bmiLabel] = bmiStatus(bmi);
-  const bmiPercent = Math.max(18, Math.min(100, (Number(bmi) / 34) * 100));
-
   const latestRequest = useMemo(() => {
     const myRequests = prescriptionRequests
       .filter((item) => String(item.patientId) === String(patient.id))
@@ -88,6 +79,21 @@ export default function DashboardPage({ setActive }) {
       );
     return myRequests[0] || null;
   }, [patient.id, prescriptionRequests]);
+
+  if (!latest) {
+    return (
+      <section className="card">
+        <h2>{patient.name}</h2>
+        <p>No vitals have been recorded for this patient.</p>
+        <button className="btn btn-primary" onClick={() => setActive('vitals')}>Record vitals</button>
+        <PatientSosEmergencyCard />
+      </section>
+    );
+  }
+
+  const bmi = latest.bmi;
+  const [bmiClass, bmiLabel] = bmiStatus(bmi);
+  const bmiPercent = Math.max(18, Math.min(100, (Number(bmi) / 34) * 100));
 
   const activePharmacyName = latestRequest
     ? getPharmacyName(latestRequest.acceptedPharmacyId || latestRequest.currentPharmacyId, pharmacies)
@@ -105,6 +111,7 @@ export default function DashboardPage({ setActive }) {
       ...current,
       patientLocation: value,
     }));
+    setLocationInput(null);
     showActionToast('Location updated for pharmacy matching.');
   };
 

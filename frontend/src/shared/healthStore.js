@@ -226,7 +226,7 @@ function buildImagingDefaults(profile = {}) {
 }
 
 function withEhrPatientFields(patient = {}, profile = {}) {
-  const abhaId = patient.abhaId || `${String(patient.id || 'MESYS').replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`;
+  const abhaId = patient.abhaId ?? `${String(patient.id || 'MESYS').replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`;
   return {
     resourceType: patient.resourceType || 'Patient',
     abhaId,
@@ -236,7 +236,7 @@ function withEhrPatientFields(patient = {}, profile = {}) {
     fhir: patient.fhir || {
       resourceType: 'Patient',
       identifier: [
-        { system: 'https://healthid.ndhm.gov.in', value: abhaId },
+        ...(abhaId ? [{ system: 'https://healthid.ndhm.gov.in', value: abhaId }] : []),
         { system: 'https://mesys.local/patient-id', value: patient.id || 'MESYS-PATIENT' },
       ],
     },
@@ -398,6 +398,8 @@ const defaultData = {
   sosAlerts: [],
   activePharmacyId: 'PHARM-001',
   prescriptionRequests: [],
+  doctorPrescriptionHistory: [],
+  doctorDemoAppointmentStatuses: {},
   patientClinicalDecision: DEFAULT_PATIENT_CLINICAL_DECISION,
   patientProfiles: normalizePatientProfiles(PATIENT_PROFILES),
   activePatientProfileId: PATIENT_PROFILES[0]?.id || 'default-patient-profile',
@@ -473,11 +475,10 @@ function normalizeHealthData(input = {}, previousState = null) {
       prescriptions: Array.isArray(input.prescriptions) ? input.prescriptions : defaults.prescriptions,
       labReports: Array.isArray(input.labReports) ? input.labReports : defaults.labReports,
       dischargeSummaries: Array.isArray(input.dischargeSummaries) ? input.dischargeSummaries : defaults.dischargeSummaries,
-      chatbotSummary: { ...defaults.chatbotSummary, ...(input.chatbotSummary || {}) },
+      chatbotSummary: { ...(input.chatbotSummary || {}) },
       patientClinicalDecision: {
-        ...defaults.patientClinicalDecision,
+        ...DEFAULT_PATIENT_CLINICAL_DECISION,
         ...(input.patientClinicalDecision || {}),
-        doctorDiagnosisSync: input.patientClinicalDecision?.doctorDiagnosisSync || defaults.patientClinicalDecision.doctorDiagnosisSync,
       },
     },
     normalizePatientProfiles(Array.isArray(input.patientProfiles) ? input.patientProfiles : defaults.patientProfiles),
@@ -525,6 +526,17 @@ export function updateHealthData(updater) {
   const current = getHealthData();
   const next = updater(current);
   return saveHealthData(next, current);
+}
+
+export function updatePatientProfile(data, profileId, updater) {
+  if (profileId === data.activePatientProfileId) return updater(data);
+
+  return {
+    ...data,
+    patientProfiles: data.patientProfiles.map((profile) =>
+      profile.id === profileId ? updater(profile) : profile,
+    ),
+  };
 }
 
 export function resetHealthData() {

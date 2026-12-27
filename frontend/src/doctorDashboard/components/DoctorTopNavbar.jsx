@@ -5,7 +5,7 @@ const LANGUAGE_STORAGE_KEY = 'mesys_doctor_language';
 
 export default function DoctorTopNavbar({ active, setActive, counts = {}, doctorName, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [language, setLanguage] = useState('EN');
+  const [language, setLanguage] = useState(() => localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'HI' ? 'HI' : 'EN');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const doctorInitials = doctorName
     ? doctorName
@@ -16,13 +16,6 @@ export default function DoctorTopNavbar({ active, setActive, counts = {}, doctor
       .slice(0, 2)
       .toUpperCase()
     : 'DR';
-
-  useEffect(() => {
-    const savedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (savedLanguage === 'EN' || savedLanguage === 'HI') {
-      setLanguage(savedLanguage);
-    }
-  }, []);
 
   useEffect(() => {
     const onlineHandler = () => setIsOnline(true);

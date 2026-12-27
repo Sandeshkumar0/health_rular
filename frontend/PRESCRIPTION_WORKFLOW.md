@@ -46,7 +46,7 @@ For detailed consultations, doctors can use the **"Doctor Action Panel"** on the
   - Added "Quick Prescription" button in Reports section
   - Integrated modal display
   
-- **Updated:** `src/doctorDashboard/DoctorDashboardApp.jsx`
+- **Updated:** `src/doctorDashboard/pages/DoctorPatientPage.jsx`
   - New handler: `sendQuickPrescription()`
   - Updates patient's prescriptions list in health store
   - Calls pharmacy service to forward prescription

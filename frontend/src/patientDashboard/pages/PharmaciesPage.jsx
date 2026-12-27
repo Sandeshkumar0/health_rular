@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   createDummyPrescriptionRequest,
   getPharmacyName,
@@ -19,15 +19,10 @@ export default function PharmaciesPage() {
     pharmacies = [],
   } = data;
 
-  const [locationInput, setLocationInput] = useState(patientLocation || '');
+  const [locationDraft, setLocationInput] = useState(null);
+  const locationInput = locationDraft ?? patientLocation ?? '';
   const [pharmacySearch, setPharmacySearch] = useState('');
   const [actionToast, setActionToast] = useState('');
-  const [autoDummySeeded, setAutoDummySeeded] = useState(false);
-
-  useEffect(() => {
-    // Keep editable location input in sync with persisted patient location.
-    setLocationInput(patientLocation || '');
-  }, [patientLocation]);
 
   const latestRequest = useMemo(() => {
     // Only the latest request per patient drives the active compare/visit flow.
@@ -90,6 +85,7 @@ export default function PharmaciesPage() {
       ...current,
       patientLocation: value,
     }));
+    setLocationInput(null);
     showActionToast('Location updated for pharmacy matching.');
   };
 
@@ -109,33 +105,6 @@ export default function PharmaciesPage() {
     });
     showActionToast('Demo prescription sent to nearby pharmacies.');
   };
-
-  useEffect(() => {
-    // Auto-seed once when no request exists to keep first-time UX non-empty.
-    // Guard flag prevents duplicate creation on re-render.
-    if (latestRequest || autoDummySeeded) return;
-    const sourceRecord = records[0];
-    const medicines = sourceRecord?.medicines
-      ? sourceRecord.medicines.split(',').map((item) => item.trim()).filter(Boolean)
-      : ['Paracetamol 500mg', 'Pantoprazole 40mg', 'Aspirin 75mg'];
-    createDummyPrescriptionRequest({
-      patientId: patient.id,
-      patientName: patient.name,
-      patientLocation: patientLocation || patient.city,
-      medicines,
-      prescriptionFile: `doctor-prescription-${Date.now()}.pdf`,
-    });
-    setAutoDummySeeded(true);
-    showActionToast('Loaded a dummy prescription for demo.');
-  }, [
-    autoDummySeeded,
-    latestRequest,
-    patient.id,
-    patient.name,
-    patient.city,
-    patientLocation,
-    records,
-  ]);
 
   const emitPharmacyIntentNotification = (pharmacyId, intent) => {
     // Patient intent is persisted as history events so Pharmacy dashboard can

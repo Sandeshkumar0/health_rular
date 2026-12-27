@@ -3,7 +3,7 @@ import LucideIcon from '../common/LucideIcon';
 import { AppContext } from '../../context/AppContext';
 
 const ConsultationView = () => {
-    const { setCurrentView, currentUser } = useContext(AppContext);
+    const { setCurrentView } = useContext(AppContext);
 
     return (
         <div className="max-w-6xl mx-auto p-6 slide-in min-h-screen">

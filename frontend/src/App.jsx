@@ -9,9 +9,9 @@ import PharmacyDashboardApp from './pharmacyDashboard/PharmacyDashboardApp';
 import PortalLoginPage from './pages/PortalLoginPage';
 import RegistrationPage from './pages/RegistrationPage';
 import { updateHealthData } from './shared/healthStore';
+import { PATIENT_LOGIN_STORAGE_KEY } from './shared/demoPatientSession';
 
 const ROLE_KEY = 'mesys_active_role';
-const PATIENT_LOGIN_STORAGE_KEY = 'mesys_patient_login_profile_id';
 
 function PatientEntry() {
   const navigate = useNavigate();

@@ -108,7 +108,11 @@ function buildAiSupport(text = '', patient) {
   };
 }
 
-export default function DoctorRealtimeConsultationPanel({
+export default function DoctorRealtimeConsultationPanel(props) {
+  return <ConsultationSession key={props.patient?.id} {...props} />;
+}
+
+function ConsultationSession({
   patient,
   onStartVideo,
   doctorNotes = '',
@@ -121,12 +125,6 @@ export default function DoctorRealtimeConsultationPanel({
   const patientDraftTimerRef = useRef(null);
 
   const storageKey = useMemo(() => getStorageKey(patient?.id || 'default'), [patient?.id]);
-
-  useEffect(() => {
-    setMessages(loadStoredMessages(patient));
-    setPatientDraft(patient?.problem || '');
-    setDoctorDraft('');
-  }, [patient?.id, patient?.problem]);
 
   useEffect(() => () => {
     if (patientDraftTimerRef.current) {

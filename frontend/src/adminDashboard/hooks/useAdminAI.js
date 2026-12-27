@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchAdminAIInsight } from '../services/adminAIService';
 
-export default function useAdminAI(prompt, contextData, dependencies = []) {
+export default function useAdminAI(prompt, contextData) {
   const [insight, setInsight] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -43,7 +43,7 @@ export default function useAdminAI(prompt, contextData, dependencies = []) {
     return () => {
       cancelled = true;
     };
-  }, [prompt, contextData, refreshToken, ...dependencies]);
+  }, [prompt, contextData, refreshToken]);
 
   return {
     insight,

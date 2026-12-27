@@ -167,7 +167,7 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
     setMedicines(medicines.filter((_, i) => i !== index));
   };
 
-  const sendPrescription = () => {
+  const sendPrescription = async () => {
     if (!diagnosis.trim()) {
       alert('Please enter a diagnosis');
       return;
@@ -183,8 +183,12 @@ export default function VideoConsultationModal({ patientName, initialStream, onC
       notes: transcript ? `Transcription: ${transcript}\n\nNotes: ${notes}` : notes,
     };
 
-    onSendPrescription?.(payload);
-    handleClose();
+    try {
+      await onSendPrescription?.(payload);
+      handleClose();
+    } catch (error) {
+      alert(error.message || 'Could not save the prescription.');
+    }
   };
 
   const handleClose = () => {

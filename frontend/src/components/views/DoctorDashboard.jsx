@@ -3,7 +3,7 @@ import LucideIcon from '../common/LucideIcon';
 import { AppContext } from '../../context/AppContext';
 
 const DoctorDashboard = () => {
-    const { appointments, setAppointments, currentUser, setPrintData } = useContext(AppContext);
+    const { appointments, setAppointments, currentUser } = useContext(AppContext);
     const [voice, setVoice] = React.useState('');
 
     const pendingAppointments = appointments.filter(a => a.doctorId === currentUser?.id && a.status === 'Pending');
@@ -14,19 +14,6 @@ const DoctorDashboard = () => {
 
     const handleDecline = (appId) => {
         setAppointments(appointments.map(a => a.id === appId ? { ...a, status: 'Declined' } : a));
-    };
-
-    const recordPrescription = (appId) => {
-        const app = appointments.find(a => a.id === appId);
-        if (voice && app) {
-            setPrintData({
-                doctorName: currentUser.name,
-                patientName: app.patientName,
-                prescription: voice,
-                date: new Date().toLocaleDateString()
-            });
-            setVoice('');
-        }
     };
 
     return (

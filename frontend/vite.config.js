@@ -1,20 +1,14 @@
-// import { defineConfig } from 'vite'
-// import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// // https://vite.dev/config/
-// export default defineConfig({
-//   plugins: [react()],
-// })
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-// https://vitejs.dev/config/
+const proxy = {
+  '/api/admin-ai': 'http://127.0.0.1:3001',
+  '/api/patient-symptom-icu': 'http://127.0.0.1:3001',
+  '/api/health': 'http://127.0.0.1:3001',
+};
+
 export default defineConfig({
   plugins: [react()],
-  css: {
-    postcss: './postcss.config.js',
-  },
-  server: {
-    port: 5173,
-    strictPort: true, // fail if port is in use
-  },
-})
+  server: { port: 5173, strictPort: true, proxy },
+  preview: { proxy },
+});

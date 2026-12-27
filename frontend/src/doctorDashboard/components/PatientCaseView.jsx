@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import QuickPrescriptionModal from './QuickPrescriptionModal';
 
 function VitalCard({ label, value, unit, status, tone }) {
@@ -125,7 +125,7 @@ function HistorySection({ records }) {
   );
 }
 
-function ReportsSection({ prescriptions, labs, patientName, onQuickPrescribe }) {
+function ReportsSection({ prescriptions, labs, onQuickPrescribe }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
@@ -232,16 +232,13 @@ export default function PatientCaseView({ patientCase, aiInsights, alerts, actio
 
   const { basicInfo, vitals, vitalsHistory, records, prescriptions, labs, chatbotSummary } = patientCase;
 
-  const vitalsView = useMemo(
-    () => [
+  const vitalsView = [
       { label: 'BMI', value: vitals.bmi, unit: 'kg/m²' },
       { label: 'Heart Rate', value: vitals.hr, unit: 'bpm' },
       { label: 'Blood Pressure', value: `${vitals.sbp}/${vitals.dbp}`, unit: 'mmHg' },
       { label: 'Temperature', value: vitals.temp, unit: '°F' },
       { label: 'SpO2', value: vitals.spo2, unit: '%' },
-    ],
-    [vitals],
-  );
+  ];
 
   return (
     <section className="doctor-case-stack">
@@ -419,7 +416,6 @@ export default function PatientCaseView({ patientCase, aiInsights, alerts, actio
         <ReportsSection 
           prescriptions={prescriptions} 
           labs={labs}
-          patientName={basicInfo.name}
           onQuickPrescribe={() => setShowQuickPrescribe(true)}
         />
       </article>

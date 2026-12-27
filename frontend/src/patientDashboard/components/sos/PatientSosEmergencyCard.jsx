@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Ambulance, BellRing, Clock3, MapPin } from 'lucide-react';
 import { buildSosRouteEmbedUrl, createSosAlert, retrySosAlert } from '../../../shared/emergencySosService';
 import { usePatientData } from '../../../shared/usePatientData';
@@ -7,7 +7,6 @@ export default function PatientSosEmergencyCard() {
   const { data } = usePatientData();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [showTracking, setShowTracking] = useState(false);
 
   const latestAlert = useMemo(
     () =>
@@ -28,12 +27,6 @@ export default function PatientSosEmergencyCard() {
     );
   }, [data.ambulanceFleet, latestAlert]);
 
-  useEffect(() => {
-    if (latestAlert) {
-      setShowTracking(true);
-    }
-  }, [latestAlert]);
-
   const handleTriggerSos = () => {
     setSending(true);
     const result = createSosAlert({
@@ -47,14 +40,12 @@ export default function PatientSosEmergencyCard() {
     });
     setMessage(result.message);
     setSending(false);
-    setShowTracking(true);
   };
 
   const handleRetry = () => {
     if (!latestAlert?.id) return;
     const result = retrySosAlert(latestAlert.id);
     setMessage(result.message);
-    setShowTracking(true);
   };
 
   return (
@@ -62,7 +53,7 @@ export default function PatientSosEmergencyCard() {
       <div className="card-title">SOS Emergency</div>
 
       <div className="alert-strip alert-danger mb-12">
-        Emergency requests are instantly shared with all available ambulances and visible to hospital admin.
+        Demo alerts appear in the ambulance and admin dashboards in this browser. Contact local emergency services for a real emergency.
       </div>
 
       <div className="record-row">
@@ -124,7 +115,7 @@ export default function PatientSosEmergencyCard() {
         </div>
       ) : null}
 
-      {latestAlert && showTracking && mappedAmbulance ? (
+      {latestAlert && mappedAmbulance ? (
         <div className="card mt-12" style={{ boxShadow: 'none' }}>
           <div className="card-title">Ambulance Route Preview</div>
           <div className="record-row">

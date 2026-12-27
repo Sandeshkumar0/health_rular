@@ -8,30 +8,30 @@ export default function VitalsPage() {
   const { data, updateData } = usePatientData();
   const [saved, setSaved] = useState(false);
 
-  const latestInitial = data.vitalsHistory[0] || {
-    height: 172,
-    weight: 78,
-    hr: 78,
-    sbp: 122,
-    dbp: 80,
-    temp: 98.4,
-    spo2: 98,
-  };
-
+  const [error, setError] = useState('');
+  const latest = data.vitalsHistory[0];
   const [form, setForm] = useState({
-    height: String(latestInitial.height),
-    weight: String(latestInitial.weight),
-    hr: String(latestInitial.hr),
-    sbp: String(latestInitial.sbp),
-    dbp: String(latestInitial.dbp),
-    temp: String(latestInitial.temp),
-    spo2: String(latestInitial.spo2),
+    height: '',
+    weight: '',
+    hr: '',
+    sbp: '',
+    dbp: '',
+    temp: '',
+    spo2: '',
   });
 
   const bmi = calcBMI(Number(form.height), Number(form.weight));
-  const [, bmiLabel] = bmiStatus(Number(bmi));
+  const bmiLabel = Number(bmi) > 0 ? bmiStatus(Number(bmi))[1] : '';
 
   const saveVitals = () => {
+    if (Object.values(form).some((value) => !Number.isFinite(Number(value)) || Number(value) <= 0) ||
+        Number(form.spo2) > 100 || !Number.isFinite(Number(bmi))) {
+      setSaved(false);
+      setError('Enter all vitals as positive numbers and keep SpO2 at or below 100%.');
+      return;
+    }
+
+    setError('');
     const entry = {
       date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
       height: Number(form.height),
@@ -53,8 +53,6 @@ export default function VitalsPage() {
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const latest = data.vitalsHistory[0] || latestInitial;
-
   return (
     <div className="page">
       <div className="page-hero">
@@ -63,9 +61,10 @@ export default function VitalsPage() {
           <h1>Patient Vitals</h1>
           <p>Track your health metrics over time</p>
         </div>
-        <div className="page-hero-badge">Last: {latest.date}</div>
+        {latest && <div className="page-hero-badge">Last: {latest.date}</div>}
       </div>
 
+      {error && <div className="alert-strip alert-info mb-16" role="alert">{error}</div>}
       {saved ? <div className="alert-strip alert-success mb-16">Vitals saved successfully</div> : null}
 
       <div className="grid-2 mb-20" style={{ alignItems: 'start' }}>
@@ -77,46 +76,46 @@ export default function VitalsPage() {
 
           <div className="form-row mb-12">
             <div className="form-group">
-              <label className="form-label">Height (cm)</label>
-              <input className="form-input" value={form.height} onChange={(event) => setForm({ ...form, height: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-height">Height (cm)</label>
+              <input id="vitals-height" className="form-input" type="number" step="any" value={form.height} onChange={(event) => setForm({ ...form, height: event.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Weight (kg)</label>
-              <input className="form-input" value={form.weight} onChange={(event) => setForm({ ...form, weight: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-weight">Weight (kg)</label>
+              <input id="vitals-weight" className="form-input" type="number" step="any" value={form.weight} onChange={(event) => setForm({ ...form, weight: event.target.value })} />
             </div>
           </div>
 
           <div className="alert-strip alert-info mb-12" style={{ padding: '9px 14px', fontSize: 13 }}>
             <span>
-              BMI: <strong>{bmi}</strong> — {bmiLabel}
+              BMI: <strong>{bmi}</strong> {bmiLabel}
             </span>
           </div>
 
           <div className="form-row-3 mb-12">
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" htmlFor="vitals-hr">
                 Heart Rate<span>(bpm)</span>
               </label>
-              <input className="form-input" value={form.hr} onChange={(event) => setForm({ ...form, hr: event.target.value })} />
+              <input id="vitals-hr" className="form-input" type="number" step="any" value={form.hr} onChange={(event) => setForm({ ...form, hr: event.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Systolic BP</label>
-              <input className="form-input" value={form.sbp} onChange={(event) => setForm({ ...form, sbp: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-sbp">Systolic BP</label>
+              <input id="vitals-sbp" className="form-input" type="number" step="any" value={form.sbp} onChange={(event) => setForm({ ...form, sbp: event.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">Diastolic BP</label>
-              <input className="form-input" value={form.dbp} onChange={(event) => setForm({ ...form, dbp: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-dbp">Diastolic BP</label>
+              <input id="vitals-dbp" className="form-input" type="number" step="any" value={form.dbp} onChange={(event) => setForm({ ...form, dbp: event.target.value })} />
             </div>
           </div>
 
           <div className="form-row mb-16">
             <div className="form-group">
-              <label className="form-label">Temperature (F)</label>
-              <input className="form-input" value={form.temp} onChange={(event) => setForm({ ...form, temp: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-temp">Temperature (F)</label>
+              <input id="vitals-temp" className="form-input" type="number" step="any" value={form.temp} onChange={(event) => setForm({ ...form, temp: event.target.value })} />
             </div>
             <div className="form-group">
-              <label className="form-label">SpO2 (%)</label>
-              <input className="form-input" value={form.spo2} onChange={(event) => setForm({ ...form, spo2: event.target.value })} />
+              <label className="form-label" htmlFor="vitals-spo2">SpO2 (%)</label>
+              <input id="vitals-spo2" className="form-input" type="number" step="any" value={form.spo2} onChange={(event) => setForm({ ...form, spo2: event.target.value })} />
             </div>
           </div>
 
@@ -131,7 +130,7 @@ export default function VitalsPage() {
             Current Status
           </div>
 
-          <div className="grid-2" style={{ gap: 10 }}>
+          {latest ? <div className="grid-2" style={{ gap: 10 }}>
             {[
               { name: 'Heart Rate', val: `${latest.hr} bpm`, s: hrStatus(latest.hr)[0] },
               { name: 'Blood Pressure', val: `${latest.sbp}/${latest.dbp}`, s: bpStatus(latest.sbp)[0] },
@@ -146,7 +145,7 @@ export default function VitalsPage() {
                 <StatusDot type={item.s} />
               </div>
             ))}
-          </div>
+          </div> : <p>No vitals recorded yet.</p>}
         </div>
       </div>
 
