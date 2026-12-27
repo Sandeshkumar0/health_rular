@@ -226,7 +226,7 @@ function buildImagingDefaults(profile = {}) {
 }
 
 function withEhrPatientFields(patient = {}, profile = {}) {
-  const abhaId = patient.abhaId || `${String(patient.id || 'MESYS').replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`;
+  const abhaId = patient.abhaId ?? `${String(patient.id || 'MESYS').replace(/[^A-Z0-9]/gi, '').slice(-8)}-ABHA-01`;
   return {
     resourceType: patient.resourceType || 'Patient',
     abhaId,
@@ -236,7 +236,7 @@ function withEhrPatientFields(patient = {}, profile = {}) {
     fhir: patient.fhir || {
       resourceType: 'Patient',
       identifier: [
-        { system: 'https://healthid.ndhm.gov.in', value: abhaId },
+        ...(abhaId ? [{ system: 'https://healthid.ndhm.gov.in', value: abhaId }] : []),
         { system: 'https://mesys.local/patient-id', value: patient.id || 'MESYS-PATIENT' },
       ],
     },
