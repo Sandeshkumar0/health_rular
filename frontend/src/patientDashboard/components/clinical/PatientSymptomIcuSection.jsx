@@ -23,8 +23,10 @@ export default function PatientSymptomIcuSection() {
   const resolvedIcdCode = doctorSync?.icd10Code || decision.icd10Code;
   const resolvedDisease = doctorSync?.diagnosis || decision.disease;
   const resolvedSeverity = decision.severity || doctorSync?.severity;
+  const canPredictClaim = Boolean(doctorSync?.icd10Code);
 
   const handlePredictClaim = async () => {
+    if (!canPredictClaim) return;
     setPredictingClaim(true);
     const result = await predictInsuranceClaimFromDoctorIcd({
       currentDecision: decision,
@@ -44,8 +46,8 @@ export default function PatientSymptomIcuSection() {
     <section className="card patient-symptom-icu-section">
       <div className="sec-hdr">
         <div>
-          <div className="sec-title">Patient Symptom + ICD + Admission + Insurance + ICU Monitor</div>
-          <div className="sec-sub">Submit symptoms to generate a mock clinical + coverage outcome.</div>
+          <h1 className="sec-title">Patient Symptom + ICD + Admission + Insurance + ICU Monitor</h1>
+          <div className="sec-sub">Review the recorded diagnosis and run a demo coverage estimate.</div>
         </div>
       </div>
 
@@ -56,7 +58,7 @@ export default function PatientSymptomIcuSection() {
             <div className="patient-symptom-sync-card">
               <div className="record-row">
                 <span className="record-key">Profile:</span>
-                <span className="record-val">{activeProfile.patient?.name} - {activeProfile.label}</span>
+                <span className="record-val">{activeProfile.patient?.name}{activeProfile.label ? ` - ${activeProfile.label}` : ''}</span>
               </div>
               <div className="record-row">
                 <span className="record-key">Doctor ICD-10 Received:</span>
@@ -68,7 +70,7 @@ export default function PatientSymptomIcuSection() {
               </div>
             </div>
             <div className="record-actions mt-12">
-              <button className="btn btn-primary btn-sm" onClick={handlePredictClaim} disabled={predictingClaim}>
+              <button className="btn btn-primary btn-sm" onClick={handlePredictClaim} disabled={predictingClaim || !canPredictClaim}>
                 {predictingClaim ? 'Predicting Claim...' : 'Predict Insurance Claim'}
               </button>
             </div>

@@ -53,7 +53,7 @@ export default function PatientSosEmergencyCard() {
       <div className="card-title">SOS Emergency</div>
 
       <div className="alert-strip alert-danger mb-12">
-        Emergency requests are instantly shared with all available ambulances and visible to hospital admin.
+        Demo alerts appear in the ambulance and admin dashboards in this browser. Contact local emergency services for a real emergency.
       </div>
 
       <div className="record-row">

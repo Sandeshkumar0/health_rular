@@ -475,11 +475,10 @@ function normalizeHealthData(input = {}, previousState = null) {
       prescriptions: Array.isArray(input.prescriptions) ? input.prescriptions : defaults.prescriptions,
       labReports: Array.isArray(input.labReports) ? input.labReports : defaults.labReports,
       dischargeSummaries: Array.isArray(input.dischargeSummaries) ? input.dischargeSummaries : defaults.dischargeSummaries,
-      chatbotSummary: { ...defaults.chatbotSummary, ...(input.chatbotSummary || {}) },
+      chatbotSummary: { ...(input.chatbotSummary || {}) },
       patientClinicalDecision: {
-        ...defaults.patientClinicalDecision,
+        ...DEFAULT_PATIENT_CLINICAL_DECISION,
         ...(input.patientClinicalDecision || {}),
-        doctorDiagnosisSync: input.patientClinicalDecision?.doctorDiagnosisSync || defaults.patientClinicalDecision.doctorDiagnosisSync,
       },
     },
     normalizePatientProfiles(Array.isArray(input.patientProfiles) ? input.patientProfiles : defaults.patientProfiles),
