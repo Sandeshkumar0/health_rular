@@ -10,16 +10,16 @@ const MEDICINE_SUGGESTIONS = [
   'ORS',
 ];
 const FREQUENCY_OPTIONS = ['Once a day', 'Twice a day', 'Thrice a day'];
-const DRAFT_STORAGE_KEY = 'mesys_doctor_route_prescription_draft_v1';
+const DRAFT_STORAGE_KEY = 'mesys_doctor_route_prescription_draft_v2';
 const INITIAL_VITALS = {
-  bp: '120/80',
-  pulse: '72',
-  temp: '98.6',
-  weight: '70',
-  spo2: '98',
-  rr: '18',
-  height: '170',
-  bmi: '24.2',
+  bp: '',
+  pulse: '',
+  temp: '',
+  weight: '',
+  spo2: '',
+  rr: '',
+  height: '',
+  bmi: '',
 };
 
 function hydrateMedicines(initialValues) {
@@ -34,10 +34,18 @@ function hydrateMedicines(initialValues) {
   }));
 }
 
-export default function PrescriptionForm({ initialValues, onGenerate, onSave, onSaveDraft }) {
+export default function PrescriptionForm({ caseId, onGenerate, onSave }) {
+  const draftKey = `${DRAFT_STORAGE_KEY}:${caseId}`;
+  const [initialValues] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(draftKey)) || {};
+    } catch {
+      return {};
+    }
+  });
   const [diagnosis, setDiagnosis] = useState(initialValues?.diagnosis || '');
   const [notes, setNotes] = useState(initialValues?.notes || '');
-  const [icdCode, setIcdCode] = useState(initialValues?.icdCode || 'A09');
+  const [icdCode, setIcdCode] = useState(initialValues?.icdCode || '');
   const [followUpDate, setFollowUpDate] = useState(initialValues?.followUpDate || '');
   const [medicineName, setMedicineName] = useState(initialValues?.medicineName || '');
   const [dosage, setDosage] = useState(initialValues?.dosage || '');
@@ -197,19 +205,13 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
   const handleSaveDraft = () => {
     const payload = buildPayload();
     localStorage.setItem(
-      DRAFT_STORAGE_KEY,
+      draftKey,
       JSON.stringify({
         ...payload,
         savedAt: new Date().toISOString(),
       }),
     );
-    onSaveDraft?.(payload);
     setStatusText('Draft saved successfully.');
-  };
-
-  const handleSavePng = () => {
-    handleSaveDraft();
-    setStatusText('Saved as draft for PNG export.');
   };
 
   const handleSave = async () => {
@@ -224,6 +226,7 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
     }
     try {
       await onSave?.(payload);
+      localStorage.removeItem(draftKey);
       setStatusText('Prescription saved and sent.');
     } catch {
       setStatusText('Could not save this prescription.');
@@ -450,8 +453,8 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
       {statusText ? <div className="doctor-form-status">{statusText}</div> : null}
 
       <div className="doctor-form__actions doctor-action-bar">
-        <button type="button" className="btn btn-outline" onClick={handleSavePng}>
-          Save PNG
+        <button type="button" className="btn btn-outline" onClick={handleSaveDraft}>
+          Save Draft
         </button>
         <button type="button" className="btn btn-secondary" onClick={handleGenerate}>
           Download PDF

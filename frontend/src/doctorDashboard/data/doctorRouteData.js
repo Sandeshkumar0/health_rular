@@ -87,12 +87,3 @@ export const DOCTOR_ROUTE_PRESCRIPTIONS = [
     date: 'Yesterday',
   },
 ];
-
-export const DEFAULT_PRESCRIPTION_FORM = {
-  medicineName: 'Aspirin',
-  dosage: '75mg',
-  frequency: 'Once a day',
-  duration: '5 days',
-  instructions: 'After food',
-  recommendedTests: ['ECG', 'Troponin I', 'Chest X-ray'],
-};

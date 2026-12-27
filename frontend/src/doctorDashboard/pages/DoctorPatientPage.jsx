@@ -8,7 +8,6 @@ import { getBookedPatient } from '../data/bookedAppointments';
 import { updatePatientProfile } from '../../shared/healthStore';
 import { DOCTOR_ROUTE_PATIENTS } from '../data/doctorRouteData';
 import PrescriptionForm from '../components/route/PrescriptionForm';
-import { DEFAULT_PRESCRIPTION_FORM } from '../data/doctorRouteData';
 import VideoConsultationModal from '../components/VideoConsultationModal';
 import DoctorRealtimeConsultationPanel from '../components/DoctorRealtimeConsultationPanel';
 import { generatePrescriptionPdf } from '../services/doctorApi';
@@ -297,10 +296,6 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     showToast('Prescription PDF generated');
   };
 
-  const handleDraftPrescription = () => {
-    showToast('Draft saved');
-  };
-
   const handleVideoPrescription = async (payload) => {
     const medicines = getMedicineList(payload?.medicines || []);
     const medicinesText = medicines.join(', ');
@@ -488,9 +483,9 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
               </label>
             </div>
             <PrescriptionForm
-              initialValues={DEFAULT_PRESCRIPTION_FORM}
+              key={id}
+              caseId={id}
               onGenerate={handleGeneratePrescription}
-              onSaveDraft={handleDraftPrescription}
               onSave={handleSavePrescription}
             />
           </div>
