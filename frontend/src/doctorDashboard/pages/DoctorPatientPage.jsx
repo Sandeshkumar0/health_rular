@@ -483,8 +483,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
               </label>
             </div>
             <PrescriptionForm
-              key={id}
-              caseId={id}
+              caseId={patient.id}
               onGenerate={handleGeneratePrescription}
               onSave={handleSavePrescription}
             />
