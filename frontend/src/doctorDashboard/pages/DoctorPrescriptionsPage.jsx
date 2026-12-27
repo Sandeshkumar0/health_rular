@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { createProfessionalPrescriptionPdfBlob, toPdfFileName } from '../../shared/pdfUtils';
+import { downloadLocalDocument } from '../../shared/localDocuments';
 
 function createPrescriptionBlob(item) {
   return createProfessionalPrescriptionPdfBlob({
@@ -41,7 +42,16 @@ export default function DoctorPrescriptionsPage({ prescriptions }) {
     showToast(`Opened prescription for ${item.patientName}.`);
   };
 
-  const handleDownload = (item) => {
+  const handleDownload = async (item) => {
+    if (item.documentId) {
+      try {
+        await downloadLocalDocument(item, item.file);
+        showToast('Prescription downloaded.');
+      } catch (error) {
+        showToast(error.message);
+      }
+      return;
+    }
     const blob = createPrescriptionBlob(item);
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');

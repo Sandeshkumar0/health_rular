@@ -15,6 +15,7 @@ import { generatePrescriptionPdf } from '../services/doctorApi';
 import { usePatientData } from '../../shared/usePatientData';
 import { createPrescriptionRequest, getMedicineList } from '../../shared/pharmacyService';
 import { createProfessionalPrescriptionPdfBlob } from '../../shared/pdfUtils';
+import { DOCUMENT_ACCEPT, saveLocalDocument, previewLocalDocument } from '../../shared/localDocuments';
 import { buildDoctorDiagnosisSync, mergePatientClinicalDecision } from '../../services/patientSymptomIcuApi';
 
 export default function DoctorPatientPage({ defaultTab = 'Overview', onSavePrescription }) {
@@ -62,7 +63,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     riskLevel: 'Medium',
     riskScore: '53/100',
   };
-  const pastPrescriptions = profile ? [] : [
+  const pastPrescriptions = profile ? profile.prescriptions : [
     { id: 'pp-1', date: '2026-03-20', doctor: 'Dr. Rajesh Patel', medicine: 'Amlodipine 5mg, Metformin 500mg', notes: 'Morning dose after food' },
   ];
 
@@ -77,42 +78,54 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     [patient],
   );
 
-  const handleReportUpload = (event) => {
+  const handleReportUpload = async (event) => {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const fileUrl = URL.createObjectURL(file);
-    setReports((prev) => [
-      { id: `u-${Date.now()}`, name: file.name, type: 'Uploaded', fileUrl },
-      ...prev,
-    ]);
-    showToast(`Report uploaded: ${file.name}`);
     event.target.value = '';
+    if (!file) return;
+    try {
+      const documentId = await saveLocalDocument(file, file.name);
+      const entry = {
+        id: documentId,
+        documentId,
+        name: file.name,
+        type: 'Uploaded',
+        date: new Date().toLocaleDateString('en-IN'),
+        file: file.name,
+      };
+      if (profile) updateCaseProfile((current) => ({ ...current, labReports: [entry, ...current.labReports] }));
+      else setReports((previous) => [entry, ...previous]);
+      showToast(`Report uploaded: ${file.name}`);
+    } catch (error) {
+      showToast(error.message || 'Could not save the report.');
+    }
   };
 
-  const handlePrescriptionUpload = (event) => {
+  const handlePrescriptionUpload = async (event) => {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const fileUrl = URL.createObjectURL(file);
-    setPrescriptions((prev) => [
-      { id: `up-${Date.now()}`, patientName: patient.name, medicine: file.name, date: 'Uploaded', file: file.name, fileUrl },
-      ...prev,
-    ]);
-    updateCaseProfile((current) => ({
-      ...current,
-      prescriptions: [
-        {
-          id: Date.now(),
-          date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-          doctor: 'MESYS Doctor',
-          notes: 'Uploaded from doctor consultation panel',
-          file: file.name,
-          fileUrl,
-        },
-        ...(current.prescriptions || []),
-      ],
-    }));
-    showToast(`Prescription uploaded: ${file.name}`);
     event.target.value = '';
+    if (!file) return;
+    try {
+      const documentId = await saveLocalDocument(file, file.name);
+      const entry = {
+        id: documentId,
+        documentId,
+        patientName: patient.name,
+        medicine: file.name,
+        date: new Date().toLocaleDateString('en-IN'),
+        file: file.name,
+        doctor: 'MESYS Doctor',
+        notes: 'Uploaded from doctor consultation panel',
+      };
+      setPrescriptions((prev) => [entry, ...prev]);
+      onSavePrescription?.(entry);
+      updateCaseProfile((current) => ({
+        ...current,
+        prescriptions: [entry, ...current.prescriptions],
+      }));
+      showToast(`Prescription uploaded: ${file.name}`);
+    } catch (error) {
+      showToast(error.message || 'Could not save the prescription.');
+    }
   };
 
   const showToast = (message) => {
@@ -141,7 +154,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
       .filter(Boolean)
       .join(' | ');
 
-  const createPrescriptionDocument = ({ diagnosis, medicinesText, notesText, icdCode }) => {
+  const createPrescriptionDocument = async ({ diagnosis, medicinesText, notesText, icdCode }) => {
     const fileName = `doctor-prescription-${Date.now()}.pdf`;
     const blob = createProfessionalPrescriptionPdfBlob({
       hospitalName: 'MESYS Hospital',
@@ -165,19 +178,20 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
       icdCode,
       signatureName: 'MESYS Doctor',
     });
-    const fileUrl = URL.createObjectURL(blob);
-    return { fileName, fileUrl };
+    const documentId = await saveLocalDocument(blob, fileName);
+    return { fileName, documentId };
   };
 
-  const persistToPatientPortal = ({ diagnosis, medicinesText, notesText, fileName, fileUrl, icdCode, severity = 'Moderate' }) => {
+  const persistToPatientPortal = ({ diagnosis, medicinesText, notesText, fileName, documentId, icdCode, severity = 'Moderate' }) => {
     const now = new Date();
+    const recordId = crypto.randomUUID();
     const nowLabel = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     updateCaseProfile((current) => ({
       ...current,
       records: [
         {
-          id: Date.now(),
+          id: recordId,
           date: nowLabel,
           symptoms: patient.problem,
           diagnosis: diagnosis || patient.problem,
@@ -190,12 +204,14 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
       ],
       prescriptions: [
         {
-          id: Date.now() + 1,
+          id: documentId,
+          recordId,
           date: nowLabel,
           doctor: 'MESYS Doctor',
           notes: notesText || 'Doctor prescription',
+          diagnosis,
           file: fileName,
-          fileUrl,
+          documentId,
         },
         ...(current.prescriptions || []),
       ],
@@ -225,12 +241,12 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     }
   };
 
-  const handleSavePrescription = (form) => {
+  const handleSavePrescription = async (form) => {
     const medicineList = getMedicineList(form.medicines || []);
     const medicinesText = medicineList.join(', ');
     const selectedTests = (form.recommendedTests || []).join(', ');
     const mergedNotes = buildMergedNotes(form.notes, selectedTests);
-    const { fileName, fileUrl } = createPrescriptionDocument({
+    const { fileName, documentId } = await createPrescriptionDocument({
       diagnosis: form.diagnosis,
       medicinesText,
       notesText: mergedNotes,
@@ -238,14 +254,15 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     });
 
     const entry = {
-      id: `p-${Date.now()}`,
+      id: documentId,
+      diagnosis: form.diagnosis,
       patientName: patient.name,
       medicine: medicinesText || form.medicines?.[0]?.name || 'Prescription saved',
       date: new Date().toLocaleDateString('en-IN'),
       notes: mergedNotes,
       medicines: form.medicines || [],
       file: fileName,
-      fileUrl,
+      documentId,
     };
     setPrescriptions((prev) => [entry, ...prev]);
     if (onSavePrescription) onSavePrescription(entry);
@@ -254,7 +271,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
       medicinesText,
       notesText: mergedNotes,
       fileName,
-      fileUrl,
+      documentId,
       icdCode: form.icdCode,
       severity: patient.chatbotSummary?.toLowerCase().includes('mild') ? 'Mild' : patient.chatbotSummary?.toLowerCase().includes('severe') ? 'Severe' : 'Moderate',
     });
@@ -284,11 +301,11 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     showToast('Draft saved');
   };
 
-  const handleVideoPrescription = (payload) => {
+  const handleVideoPrescription = async (payload) => {
     const medicines = getMedicineList(payload?.medicines || []);
     const medicinesText = medicines.join(', ');
     const mergedNotes = buildMergedNotes(payload?.notes || '', '');
-    const { fileName, fileUrl } = createPrescriptionDocument({
+    const { fileName, documentId } = await createPrescriptionDocument({
       diagnosis: payload?.diagnosis,
       medicinesText,
       notesText: mergedNotes || 'Generated from video consultation',
@@ -300,19 +317,20 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
       medicinesText,
       notesText: mergedNotes || 'Generated from video consultation',
       fileName,
-      fileUrl,
+      documentId,
       icdCode: payload?.icdCode,
       severity: patient.chatbotSummary?.toLowerCase().includes('mild') ? 'Mild' : patient.chatbotSummary?.toLowerCase().includes('severe') ? 'Severe' : 'Moderate',
     });
 
     const entry = {
-      id: `p-${Date.now()}`,
+      id: documentId,
+      diagnosis: payload?.diagnosis,
       patientName: patient.name,
       medicine: medicinesText,
       date: new Date().toLocaleDateString('en-IN'),
       notes: mergedNotes,
       file: fileName,
-      fileUrl,
+      documentId,
     };
     setPrescriptions((previous) => [entry, ...previous]);
     onSavePrescription?.(entry);
@@ -320,12 +338,12 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
     showToast(profile && medicines.length ? 'Prescription sent to patient and pharmacies' : 'Prescription saved');
   };
 
-  const handleViewReport = (report) => {
-    if (report.fileUrl) {
-      window.open(report.fileUrl, '_blank', 'noopener,noreferrer');
-      return;
+  const handleViewReport = async (report) => {
+    try {
+      await previewLocalDocument(report);
+    } catch (error) {
+      showToast(error.message);
     }
-    showToast(`No file is available for ${report.name}.`);
   };
 
   const handlePreviewReport = (report) => {
@@ -405,7 +423,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
             <h3>Lab Reports</h3>
             <label className="doctor-upload">
               Upload Report
-              <input type="file" onChange={handleReportUpload} />
+              <input type="file" accept={DOCUMENT_ACCEPT} onChange={handleReportUpload} />
             </label>
           </div>
           <ReportsViewer reports={mergedReports} onView={handleViewReport} onPreview={handlePreviewReport} />
@@ -432,7 +450,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
               {pastPrescriptions.map((item) => (
                 <div key={item.id} className="doctor-prescription-item">
                   <div>
-                    <div className="doctor-prescription-title">{item.medicine}</div>
+                    <div className="doctor-prescription-title">{item.medicine || item.diagnosis || item.file}</div>
                     <div className="doctor-prescription-meta">{item.date} - {item.doctor}</div>
                   </div>
                   <div className="doctor-prescription-note">{item.notes}</div>
@@ -466,7 +484,7 @@ function DoctorPatientCase({ patient, profile, updateData, defaultTab, onSavePre
               <h3>Prescription</h3>
               <label className="doctor-upload">
                 Upload Prescription
-                <input type="file" onChange={handlePrescriptionUpload} />
+                <input type="file" accept={DOCUMENT_ACCEPT} onChange={handlePrescriptionUpload} />
               </label>
             </div>
             <PrescriptionForm

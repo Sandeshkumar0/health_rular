@@ -10,10 +10,11 @@ import {
 } from 'lucide-react';
 import MesysLogo from '../components/common/MesysLogo';
 import { usePatientData } from '../../shared/usePatientData';
-import { downloadClinicalReportPdf, toPdfFileName } from '../../shared/pdfUtils';
+import { downloadClinicalReportPdf } from '../../shared/pdfUtils';
+import { DOCUMENT_ACCEPT, saveLocalDocument, previewLocalDocument, downloadLocalDocument } from '../../shared/localDocuments';
 
 function formatSharePayload(patientName, item, linkedRecord) {
-  const diagnosis = linkedRecord?.diagnosis || item?.notes || 'Follow-up consultation';
+  const diagnosis = item.diagnosis || linkedRecord?.diagnosis || 'Not recorded';
   const symptomLine = linkedRecord?.symptoms || 'Please review the attached prescription details.';
   return [
     `MESYS Prescription Update`,
@@ -28,7 +29,6 @@ function formatSharePayload(patientName, item, linkedRecord) {
 export default function RecordsPage() {
   const [sub, setSub] = useState('history');
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [labReportName, setLabReportName] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [diagnosisPreview, setDiagnosisPreview] = useState(null);
@@ -45,162 +45,70 @@ export default function RecordsPage() {
     setTimeout(() => setActionMessage(''), 2200);
   };
 
-  const handleUpload = (type) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = type === 'lab' ? '.pdf,.jpg,.jpeg,.png,.dcm' : '.pdf,.jpg,.jpeg,.png';
-
-    input.onchange = (event) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      setUploading(true);
-
-      let progress = 0;
-      const interval = setInterval(() => {
-        progress += Math.random() * 30;
-        if (progress >= 90) progress = 90;
-        setUploadProgress(progress);
-      }, 200);
-
-      setTimeout(() => {
-        clearInterval(interval);
-        setUploadProgress(100);
-
-        const formattedDate = new Date().toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        });
-        const fileUrl = URL.createObjectURL(file);
-
-        updateData((current) => {
-          const customReportName = type === 'lab' ? labReportName.trim() : '';
-          return {
-            ...current,
-            labReports: [
-              {
-                id: Date.now(),
-                name: customReportName || file.name.split('.')[0],
-                date: formattedDate,
-                file: file.name,
-                fileUrl,
-                status: 'completed',
-              },
-              ...current.labReports,
-            ],
-          };
-        });
-
-        setTimeout(() => {
-          if (type === 'lab') {
-            setLabReportName('');
-          }
-          setUploading(false);
-          setUploadProgress(0);
-        }, 500);
-      }, 1500);
-    };
-
-    input.click();
+  const handleUpload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const documentId = await saveLocalDocument(file, file.name);
+      updateData((current) => ({
+        ...current,
+        labReports: [
+          {
+            id: documentId,
+            name: labReportName.trim() || file.name,
+            date: new Date().toLocaleDateString('en-IN'),
+            file: file.name,
+            documentId,
+            status: 'completed',
+          },
+          ...current.labReports,
+        ],
+      }));
+      setLabReportName('');
+      showMessage('Lab report saved in this browser.');
+    } catch (error) {
+      showMessage(error.message || 'Could not save this report.');
+    } finally {
+      setUploading(false);
+    }
   };
 
-  const openPreview = (type, item) => {
-    if (type === 'prescription') {
-      const linkedRecord =
-        records.find((entry) => String(entry.date || '') === String(item.date || '')) ||
-        records.find(
-          (entry) =>
-            String(entry.doctor || '')
-              .toLowerCase()
-              .includes(String(item.doctor || '').toLowerCase().replace('dr. ', '')),
-        ) ||
-        null;
-
-      const medicineText =
-        linkedRecord?.medicines ||
-        item.medicine ||
-        item.notes ||
-        'Paracetamol 500mg, Pantoprazole 40mg, Aspirin 75mg';
-      const medicineList = String(medicineText)
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean);
-
-      const medicineRows = medicineList.map((entry, index) => {
-        const dosageMatch = entry.match(/(\d+\s?(mg|ml|mcg))/i);
-        const dosage = dosageMatch ? dosageMatch[1] : 'As advised';
-        const generic = entry.replace(/\d+\s?(mg|ml|mcg)/gi, '').trim() || entry;
-        const key = entry.toLowerCase();
-        let frequency = '1-0-1 (Twice a day)';
-        let duration = '5 days';
-        let foodTiming = 'After Food';
-        if (key.includes('pantoprazole')) {
-          frequency = '1-0-0 (Once in the morning)';
-          duration = '7 days';
-          foodTiming = 'Before Food';
-        } else if (key.includes('aspirin')) {
-          frequency = '0-0-1 (Once at night)';
-          duration = '10 days';
-        } else if (key.includes('ors')) {
-          frequency = 'SOS (As needed)';
-          duration = '2 days';
-        } else if (index > 1) {
-          frequency = '0-1-0 (Once in afternoon)';
-          duration = '5 days';
-        }
-        return {
-          brandGeneric: `${entry} (${generic})`,
-          dosage,
-          frequency,
-          duration,
-          foodTiming,
-        };
-      });
-
+  const openPreview = async (type, item) => {
+    if (type === 'prescription' && !item.documentId && !item.fileUrl) {
+      const visit = records.find((record) => record.id === item.recordId) ||
+        records.find((record) => record.date === item.date && record.doctor === item.doctor);
       setPrescriptionPreview({
-        date: item.date || new Date().toLocaleDateString('en-IN'),
-        doctor: item.doctor || 'MESYS Doctor',
-        diagnosis: linkedRecord?.diagnosis || item.notes || 'General follow-up consultation',
-        symptoms: linkedRecord?.symptoms || 'Routine follow-up and symptom review',
-        medicines: medicineRows,
+        date: item.date,
+        doctor: item.doctor,
+        diagnosis: visit?.diagnosis || item.diagnosis || 'Not recorded',
+        symptoms: visit?.symptoms || 'Not recorded',
+        medicines: (visit?.medicines || item.medicine || '').split(',').filter(Boolean).map((name) => ({
+          brandGeneric: name.trim(),
+          dosage: 'See original prescription',
+          frequency: 'See original prescription',
+          duration: 'See original prescription',
+          foodTiming: 'See original prescription',
+        })),
         source: item,
       });
       return;
     }
-
-    if (item?.fileUrl) {
-      window.open(item.fileUrl, '_blank', 'noopener,noreferrer');
-      return;
+    try {
+      await previewLocalDocument(item);
+    } catch (error) {
+      showMessage(error.message);
     }
-    showMessage('Preview unavailable for this file.');
   };
 
-  const downloadFile = (name, url) => {
-    if (!url) {
-      downloadClinicalReportPdf({
-        fileName: toPdfFileName(name, `medical-file-${Date.now()}`),
-        title: 'Medical File Report',
-        lines: [
-          `File: ${name || 'Medical Document'}`,
-          `Patient: ${data.patient?.name || 'Patient'}`,
-          `Doctor: MESYS Doctor`,
-          `Generated: ${new Date().toLocaleString('en-IN')}`,
-        ],
-        patientName: data.patient?.name || 'Patient',
-        doctorName: 'MESYS Doctor',
-      });
-      showMessage('PDF download started.');
-      return;
+  const downloadFile = async (item) => {
+    try {
+      await downloadLocalDocument(item, item.file);
+      showMessage('Download started.');
+    } catch (error) {
+      showMessage(error.message);
     }
-
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = toPdfFileName(name, `medical-file-${Date.now()}`);
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    showMessage('Download started.');
   };
 
   const viewDiagnosisRecord = (record) => {
@@ -237,14 +145,8 @@ export default function RecordsPage() {
     if (!item) return;
 
     const linkedRecord =
-      records.find((entry) => String(entry.date || '') === String(item.date || '')) ||
-      records.find(
-        (entry) =>
-          String(entry.doctor || '')
-            .toLowerCase()
-            .includes(String(item.doctor || '').toLowerCase().replace('dr. ', '')),
-      ) ||
-      null;
+      records.find((entry) => entry.id === item.recordId) ||
+      records.find((entry) => entry.date === item.date && entry.doctor === item.doctor);
 
     const payload = formatSharePayload(data.patient?.name || 'Patient', item, linkedRecord);
     const encodedPayload = encodeURIComponent(payload);
@@ -295,9 +197,8 @@ export default function RecordsPage() {
         <div className="page-hero-content">
 
           <h1>Medical Records</h1>
-          <p>All your health documents, safe and organized forever</p>
+          <p>Review and download sample documents stored in this browser.</p>
         </div>
-        <div className="page-hero-badge">Encrypted and Secure</div>
       </div>
 
       <div className="sub-tabs-premium">
@@ -312,7 +213,7 @@ export default function RecordsPage() {
             className={`sub-tab-premium${sub === tab.id ? ' active' : ''}`}
             onClick={() => setSub(tab.id)}
           >
-            <span className="tab-icon">{tab.icon}</span>
+            <span className="tab-icon" aria-hidden="true">{tab.icon}</span>
             {tab.label}
           </button>
         ))}
@@ -394,7 +295,8 @@ export default function RecordsPage() {
                     <span className="badge-success">Active</span>
                   </div>
 
-                  {item.notes && <p className="prescription-notes">{item.notes}</p>}
+                  {item.diagnosis && <p className="prescription-notes">{item.diagnosis}</p>}
+                  {item.notes && item.notes !== item.diagnosis && <p className="prescription-notes">{item.notes}</p>}
 
                   <div className="prescription-actions">
                     <button
@@ -406,7 +308,7 @@ export default function RecordsPage() {
                     </button>
                     <button
                       className="btn-action btn-download"
-                      onClick={() => downloadFile(item.file, item.fileUrl)}
+                      onClick={() => downloadFile(item)}
                       title="Download prescription"
                     >
                       <Download size={14} /> Download
@@ -428,14 +330,14 @@ export default function RecordsPage() {
 
       {sub === 'labs' && (
         <div className="labs-section-modern">
-          <div className="upload-zone-modern" onClick={() => handleUpload('lab')}>
+          <div className="upload-zone-modern">
             <div className={`upload-content${uploading ? ' uploading' : ''}`}>
               <Upload size={38} className="upload-icon-modern" />
               <h3 className="upload-title">Upload Lab Report</h3>
-              <p className="upload-subtitle">Blood Test, X-Ray, MRI, CT Scan, Ultrasound - all formats welcome</p>
-              <p className="upload-hint">Click to browse or drag & drop - PDF, JPG, PNG, DICOM - Max 50MB</p>
+              <p className="upload-subtitle">Save a sample report in this browser.</p>
+              <p className="upload-hint">PDF, JPG, PNG, or DICOM up to 50 MB</p>
 
-              <div className="upload-name-field" onClick={(event) => event.stopPropagation()}>
+              <div className="upload-name-field">
                 <label className="upload-name-label" htmlFor="lab-report-name">
                   Report Name
                 </label>
@@ -449,11 +351,10 @@ export default function RecordsPage() {
                 />
               </div>
 
-              {uploading && (
-                <div className="progress-bar-modern">
-                  <div className="progress-fill" style={{ width: `${uploadProgress}%` }} />
-                </div>
-              )}
+              <label className="field-label">
+                Choose lab report
+                <input type="file" accept={DOCUMENT_ACCEPT} onChange={handleUpload} disabled={uploading} />
+              </label>
             </div>
           </div>
 
@@ -489,7 +390,7 @@ export default function RecordsPage() {
                       </button>
                       <button
                         className="btn-action btn-download"
-                        onClick={() => downloadFile(item.file, item.fileUrl)}
+                        onClick={() => downloadFile(item)}
                         title="Download lab report"
                       >
                         <Download size={14} /> Download

@@ -212,7 +212,7 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
     setStatusText('Saved as draft for PNG export.');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const payload = buildPayload();
     if (!payload.diagnosis) {
       setStatusText('Diagnosis is required before saving.');
@@ -222,8 +222,12 @@ export default function PrescriptionForm({ initialValues, onGenerate, onSave, on
       setStatusText('Add at least one medicine before saving.');
       return;
     }
-    onSave?.(payload);
-    setStatusText('Prescription saved and sent.');
+    try {
+      await onSave?.(payload);
+      setStatusText('Prescription saved and sent.');
+    } catch {
+      setStatusText('Could not save this prescription.');
+    }
   };
 
   const previewRows = (() => {
