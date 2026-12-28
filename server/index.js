@@ -4,9 +4,16 @@ const patientSymptomIcuRoutes = require('./routes/patientSymptomIcuRoutes');
 
 const app = express();
 app.disable('x-powered-by');
+app.use('/api/session', require('./session'));
 app.use(express.json({ limit: '32kb' }));
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
 app.use('/api', adminAiRoutes, patientSymptomIcuRoutes);
+const dist = require('node:path').join(__dirname, '../frontend/dist');
+app.use(express.static(dist));
+app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
+  if (!req.accepts('html')) return next();
+  res.sendFile('index.html', { root: dist }, error => { if (error) next(); });
+});
 app.use((_request, response) => response.status(404).json({ error: 'Endpoint not found' }));
 app.use((error, _request, response, next) => {
   if (response.headersSent) return next(error);

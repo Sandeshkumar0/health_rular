@@ -1,3 +1,4 @@
+import { saveSession } from './session';
 import { APPOINTMENTS_DATA, PATIENT, PATIENT_PROFILES, RECORDS, VITALS_HISTORY } from '../patientDashboard/data/mockData';
 import { INITIAL_AMBULANCES } from '../data/mockData';
 import { DEFAULT_PATIENT_CLINICAL_DECISION } from './patientSymptomIcuMock';
@@ -516,7 +517,7 @@ export function getHealthData() {
 export function saveHealthData(data, previousState = null) {
   // Custom event broadcasts updates within the same tab/process.
   const normalized = normalizeHealthData(data, previousState);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  saveSession(JSON.stringify(normalized));
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: normalized }));
   return normalized;
 }
