@@ -10,3 +10,13 @@
 | Deployment | Pending destination | No live service target was provided. |
 
 Real authentication, authorization, shared storage, remote consultations, and connections to emergency dispatch and insurance providers require live services. Browser checks use synthetic data and block requests to external providers.
+
+## 3D homepage and demo persistence
+
+| Stage | State | Evidence or next action |
+| --- | --- | --- |
+| Implementation | Passed | Three.js models and GSAP ScrollTrigger on the role portal. Express serves the built frontend and saves demo snapshots to server/data per browser cookie. |
+| Verification | Passed | Five server tests and nine Playwright workflows passed, including profile recovery after local storage removal. Lint and production build passed. |
+| Delivery | In progress | Merge feature/medical-motion into main and verify GitHub Actions. |
+
+Run npm --prefix frontend run build followed by npm --prefix server start. Open http://127.0.0.1:3001. Use fictional records only. The demo uses browser sessions, local JSON files and last-write-wins snapshots. Account security and external integrations remain outside this demo.

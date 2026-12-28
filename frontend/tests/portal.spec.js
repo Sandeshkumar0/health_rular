@@ -211,3 +211,19 @@ test('patient SOS reaches the ambulance portal and records arrival', async ({ pa
   await page.goto('/patient');
   await expect(page.getByText('Reached', { exact: true })).toBeVisible();
 });
+
+test('server restores a demo profile after local data is cleared', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.medical-scene')).toBeVisible();
+  await page.getByText('Explore services').click();
+  await expect(page.locator('#services')).toBeInViewport();
+  const saved = page.waitForResponse(response =>
+    response.url().endsWith('/api/session') && response.request().method() === 'PUT'
+    && response.status() === 204);
+  await register(page, 'Server Fixture');
+  await saved;
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() =>
+    localStorage.getItem('mesys_health_data_v1'))).toContain('Server Fixture');
+});
