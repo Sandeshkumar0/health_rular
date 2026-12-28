@@ -1,33 +1,33 @@
 .portal-page.medical {
-  background: radial-gradient(ellipse 48% 34% at 76% 25%, #9de9df, transparent), #effaf7;
-  color: #093b40;
+  background: radial-gradient(ellipse 48% 34% at 76% 25%, #94c7fb, transparent), #e8f2ff;
+  color: #102f60;
   font-family: 'DM Sans', Arial, sans-serif;
 }
 .medical::before,.medical::after { display:none }
 .med-nav,.med-hero,#services { width:min(89%,1280px);margin:auto }
 .med-nav,.med-nav a,.med-action,.med-more { display:flex;align-items:center;gap:10px }
-.med-nav { height:90px;gap:3vw;border-bottom:1px solid #134f4820 }
+.med-nav { height:90px;gap:3vw;border-bottom:1px solid #143e8420 }
 .med-nav a,.med-more { text-decoration:none;color:inherit }
 .med-nav a:first-child { margin-right:auto;font-size:29px;font-weight:700;letter-spacing:-1.6px }
 .med-nav button,#services button { background:none;color:inherit;border:none;font:inherit;cursor:pointer }
 .med-hero { display:grid;grid-template-columns:49% 51%;align-items:center;min-height:calc(98svh - 90px);padding:5vh 0 }
-.medical main strong { text-transform:uppercase;font-size:12px;letter-spacing:2.6px;color:#08756c }
+.medical main strong { text-transform:uppercase;font-size:12px;letter-spacing:2.6px;color:#144f9b }
 .med-hero h1,#services h2 { font-size:clamp(46px,7.7vw,112px);line-height:.99;letter-spacing:-.075em;font-weight:500;margin:26px 0 }
-.med-hero em { color:#008478;font-style:normal }
-.medical main p { max-width:435px;font-size:19px;line-height:1.55;color:#426466;margin:0 0 32px }
-.med-nav .med-action,.med-hero .med-action { display:inline-flex;background:#073f40;color:white;border-radius:40px;padding:14px 24px;text-decoration:none;gap:18px }
+.med-hero em { color:#2169bd;font-style:normal }
+.medical main p { max-width:435px;font-size:19px;line-height:1.55;color:#375578;margin:0 0 32px }
+.med-nav .med-action,.med-hero .med-action { display:inline-flex;background:#123f87;color:white;border-radius:40px;padding:14px 24px;text-decoration:none;gap:18px }
 .med-hero .med-action { padding:17px 28px }
-.med-action:hover,.med-nav .med-action:hover { background:#00756c }
+.med-action:hover,.med-nav .med-action:hover { background:#226ac3 }
 .med-more { display:inline-flex;margin:20px;font-size:15px }
-.medical-scene { position:relative;aspect-ratio:1;width:100%;filter:drop-shadow(12px 25px 15px #0a6b6930) }
+.medical-scene { position:relative;aspect-ratio:1;width:100%;filter:drop-shadow(12px 25px 15px #143e8430) }
 .medical-scene canvas,.medical-scene span { position:absolute;inset:0 }
 .medical-scene span { display:grid;place-items:center;font-size:9vw;transform:rotate(-20deg) }
 .medical-scene:has(canvas) span { display:none }
 #services { padding:11vh 0 15vh }
 #services h2 { font-size:clamp(36px,5vw,78px);margin-bottom:48px }
-#services button { display:grid;width:100%;grid-template-columns:40px 1fr 1.5fr 32px;text-align:left;align-items:center;padding:34px 0;border-top:1px solid #accdc9;gap:12px }
+#services button { display:grid;width:100%;grid-template-columns:40px 1fr 1.5fr 32px;text-align:left;align-items:center;padding:34px 0;border-top:1px solid #acc5eb;gap:12px }
 #services b { font-size:clamp(19px,2vw,30px);letter-spacing:-.04em }
-#services button:hover { color:#008478 }
+#services button:hover { color:#2169bd }
 #services p { font-size:14px;margin-top:40px }
 @media(max-width:760px){
   .med-nav { height:74px }

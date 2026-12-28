@@ -8,7 +8,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 function createModels(scene) {
   const steel = { color: 0xc4d8e2, metalness: 0.95 };
-  const teal = { color: 0x00a99e };
+  const teal = { color: 0x246bce };
   const white = { color: 0xf6ffff };
   const dark = { color: 0x183848 };
   const syringe = new THREE.Group();
@@ -29,7 +29,7 @@ function createModels(scene) {
   tube(-1.6, 0.25, 0.36, teal, 0.13);
   tube(-1.37, 0.39, 0.16, white, 0.26);
   tube(0.13, 0.39, 2.86, { color: 0xb9efff, transparent: true, opacity: 0.29, depthWrite: false });
-  tube(-0.42, 0.354, 1.78, { color: 0x02bcbf, roughness: 0.14 });
+  tube(-0.42, 0.354, 1.78, { color: 0x399bfd, roughness: 0.14 });
   tube(0.59, 0.36, 0.24, dark);
   for (const y of [0.48, 0.68]) tube(y, 0.369, 0.05, steel);
   tube(1.68, 0.19, 1.96, white);
@@ -59,9 +59,9 @@ function createModels(scene) {
     scene.add(group);
     return group;
   }
-  return [syringe, capsule(-1.79, 1.43, 0.95, 0.66, 0xff605e),
-    capsule(1.78, -1.59, 1.14, -1.02, 0x008f91),
-    capsule(2.77, 0.35, 0.53, 0.5, 0xff9962)];
+  return [syringe, capsule(-1.79, 1.43, 0.95, 0.66, 0xffc32d),
+    capsule(1.78, -1.59, 1.14, -1.02, 0x1459bd),
+    capsule(2.77, 0.35, 0.53, 0.5, 0xffbc16)];
 }
 
 export default function MedicalScene() {

@@ -1,0 +1,96 @@
+:root {
+  --portal-ink: #103468;
+  --portal-blue: linear-gradient(112deg,#123e89,#246cc1 70%,#438fd7);
+  --portal-gold: linear-gradient(#ffdd64,#ffc526);
+  --raised: inset 0 2px 1px #ffffff96, 0 4px 0 #b6cdeb, 0 14px 24px -8px #163f8040;
+  --lifted: inset 0 2px 1px #fff, 0 5px 0 #9dbfe9, 0 22px 32px -9px #163f8055;
+}
+
+#root :is(.doctor-route-header,.admin-hero,.profile-hero,.register-hero,.fleet-page > div:first-child) {
+  box-shadow: inset 0 2px 2px #ffffff60, inset 0 -3px 3px #082f7733,
+    0 5px 0 #154988, 0 18px 30px -9px #113c8080;
+  text-shadow: 0 2px 2px #092b6444;
+}
+
+#root :is(.card,.doctor-stat-card,.stat-card-premium,.admin-summary-card,.admin-card,
+  .register-form,.pharmacy-overview-pane,.auth-form-pane), #services button {
+  box-shadow: var(--raised);
+}
+
+#root :is(.stat-icon-premium,.profile-avatar-premium,.doctor-route-avatar,.pharmacy-avatar-btn) {
+  box-shadow: inset 1px 2px 3px #ffffff90, inset -2px -3px 4px #10346833, 0 4px 6px #10346833;
+}
+
+#root :is(.med-action,.register-form .btn,.portal-login-btn,.admin-sidebar__item.is-active,
+  .nav-tab.active,.pharmacy-route-link.active,.doctor-route-nav [aria-current="page"]) {
+  background: var(--portal-gold);
+  color: #092f6d;
+  box-shadow: inset 0 2px 1px #fff7, 0 3px 0 #cd8e11, 0 8px 15px #173a7133;
+  font-weight: 700;
+}
+#services button {
+  background: linear-gradient(155deg,white,#f3f8ff);
+  border-radius: 20px;
+  margin-bottom: 20px;
+  padding-inline: 3%;
+}
+.medical .med-hero em { text-shadow: 0 3px #fff,0 6px #bdd7fa }
+.medical .med-action:hover { filter: brightness(1.06) }
+
+.register-hero,.register-form {
+  box-sizing: border-box;
+  width: min(92%,780px);
+  margin: 32px auto;
+  border-radius: 24px;
+  padding: clamp(20px,4vw,40px);
+}
+.register-hero { background: var(--portal-blue); color:white; text-align:center }
+.register-hero h1 { margin: 12px 0 0 }
+.register-hero .mesys-logo { background:white; border-radius:16px; width:fit-content; margin:auto }
+.register-form { background:white; color:var(--portal-ink) }
+.register-form .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:20px; margin:24px 0 }
+.register-form label { display:grid; gap:8px; font-weight:600; min-width:0 }
+.register-form .field-label--full { grid-column:1/-1 }
+.register-form .field-input {
+  width:100%; box-sizing:border-box; padding:12px; font:inherit; color:inherit;
+  background:#f5f9ff; border:1px solid #adc6e6; border-radius:12px;
+  box-shadow:inset 0 3px 5px #123c8014;
+}
+.register-form .btn { width:100%; padding:14px; border:0; border-radius:14px; cursor:pointer; margin-bottom:20px }
+.register-form a { color:#1554a1 }
+
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  #root :is(.doctor-stat-card,.stat-card-premium,.admin-summary-card,.pharmacy-overview-pane,
+    .fleet-page > div:last-child > div,.card:not(:has(form,video,dialog))), #services button {
+    transition: transform .25s, translate .25s, box-shadow .25s;
+
+  }
+  #root :is(.doctor-stat-card,.stat-card-premium,.admin-summary-card,.pharmacy-overview-pane,
+    .fleet-page > div:last-child > div,.card:not(:has(form,video,dialog))):hover, #services button:hover {
+    transform: perspective(1100px) rotateX(2deg) rotateY(-1deg);
+    translate: 0 -5px;
+    box-shadow:var(--lifted);
+  }
+  #root :is(.btn,.med-action,.portal-login-btn,nav button,nav a):active {
+    translate:0 3px;
+    box-shadow: inset 0 2px 4px #123c8033;
+  }
+}
+
+
+/* Keep account controls visible when the navigation needs its own row. */
+@media (max-width: 1240px) {
+  #root .doctor-route-topbar {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 12px;
+    height: auto;
+  }
+  #root .doctor-route-brand { margin: 0; min-width: 0; width: auto }
+  #root .doctor-route-right { grid-area: 1 / 2; justify-self: end; margin: 0; transform: none; translate: none }
+  #root .doctor-route-nav { grid-column: 1/-1; flex-wrap: wrap; margin: 0; gap: 6px }
+  #root .doctor-route-link { font-size: 14px; padding: 9px 11px }
+}

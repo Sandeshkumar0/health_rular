@@ -20,3 +20,7 @@ Real authentication, authorization, shared storage, remote consultations, and co
 | Delivery | In progress | Merge feature/medical-motion into main and verify GitHub Actions. |
 
 Run npm --prefix frontend run build followed by npm --prefix server start. Open http://127.0.0.1:3001. Use fictional records only. The demo uses browser sessions, local JSON files and last-write-wins snapshots. Account security and external integrations remain outside this demo.
+
+### Portal visual update
+Used the doctor dashboard as the blue and gold reference. Shared CSS adds depth and motion with reduced-motion support. Kept the WebGL scene on the landing page to avoid rendering overhead during care workflows. Restyled registration and corrected tablet navigation.
+Validation included seven entry pages at 390 and 1280 pixels, doctor navigation at 1080 pixels, production build, lint and nine passing browser tests. Next check is main CI.

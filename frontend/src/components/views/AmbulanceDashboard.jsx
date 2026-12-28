@@ -10,7 +10,7 @@ const AmbulanceDashboard = ({ onLogout }) => {
     
     return (
         <div
-            className="slide-in"
+            className="slide-in fleet-page"
             style={{
                 maxWidth: '1200px',
                 margin: '0 auto',

@@ -10,3 +10,4 @@ restoreSession().finally(() => createRoot(document.getElementById('root')).rende
     <App />
   </StrictMode>,
 ));
+import './depth.css';
